@@ -65,7 +65,7 @@
     var esEsa = r.sistema === 'ESA';
     $('logo').classList.toggle('oculto', !esEsa);
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
-    $('vista').innerHTML = (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 20</div>';
+    $('vista').innerHTML = (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 21</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
@@ -173,6 +173,7 @@
     document.querySelectorAll('[data-amb]').forEach(function (b) { b.onclick = function () { AMB = b.getAttribute('data-amb'); try { localStorage.setItem('mp_amb', AMB); } catch (e) { } if (SEC === 'pag' || SEC === 'avi') SEC = 'cur'; pintar(); }; });
     document.querySelectorAll('.secs button, .btn-avisos').forEach(function (b) { b.onclick = function () { mostrarSeccion(b.getAttribute('data-s')); window.scrollTo(0, 0); }; });
     if ($('ir-pagar')) $('ir-pagar').onclick = function () { mostrarSeccion('pag'); $('form').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    document.querySelectorAll('[data-irtrab]').forEach(function (b) { b.onclick = function () { mostrarSeccion('mod'); var t = $('mod-trabajos'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
     document.querySelectorAll('[data-irpagar]').forEach(function (b) { b.onclick = function () { mostrarSeccion('pag'); $('form').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
     document.querySelectorAll('[data-pagar]').forEach(function (b) {
       b.onclick = function () {
@@ -240,6 +241,7 @@
         '<button class="copiar" data-copiar="' + esc(val) + '">Copiar</button></div>';
     }).join('');
     if (/^#pagar/.test(c.enlace || '')) h += '<button class="btn" data-irpagar="1" style="display:block;width:100%">' + esc(c.boton || 'Registrar un pago') + '</button>';
+    else if (/^#trabajos/.test(c.enlace || '')) h += ac ? '<button class="btn" data-irtrab="1" style="display:block;width:100%">' + esc(c.boton || 'Ir a mis trabajos') + '</button>' : '';
     else if (c.enlace) h += '<a class="btn" style="display:block;text-align:center;text-decoration:none" href="' + esc(c.enlace) + '" target="_blank" rel="noopener">' + esc(c.boton || 'Abrir') + '</a>';
     else if (c.boton) h += '<div class="small muted" style="margin-top:10px">' + esc(c.boton) + ': enlace disponible pronto.</div>';
     if (ac && /^trabajos/i.test(c.titulo || '')) h += legajo(ac);
@@ -312,12 +314,11 @@
     return '<div class="trab"><div class="trab-t">' + pre + '<b>' + esc(t.nombre) + '</b>' + (t.fecha ? '<div class="small muted">Fecha de entrega: ' + esc(t.fecha) + '</div>' : '') + estadoEntrega(t) + '</div>' +
       '<div class="trab-e">' + (enRev ? '<span class="est est-cur">En revisión</span>' : chip(t.estado)) + botonesTrabajo(t) + '</div></div>';
   }
-  var NOTA_ENT = '<div class="small muted nota-ent">Lee la consigna de cada trabajo y entrégalo desde aquí: se guarda en tu legajo y la dirección recibe el aviso para revisarlo.</div>';
   function correlativo(lista, nombre) {
     var act = lista.filter(function (x) { return x.estado !== 'Aprobado'; })[0], hechas = lista.filter(function (x) { return x.estado === 'Aprobado'; }).length;
     var h = '<div class="card">';
-    h += act ? filaTrabajo(act, '<div class="small muted">Nivel ' + act.nivel + ' · ' + esc(act.rol) + '</div>') : '<div class="aviso ok">Aprobaste todas las ' + nombre + '.</div>';
-    return h + '<div class="small muted" style="margin-top:8px">' + hechas + ' de ' + lista.length + ' aprobadas. Se habilitan de a una, en orden.</div>' + (act ? NOTA_ENT : '') + '</div>';
+    h += act ? filaTrabajo(act, '<div class="small muted">Nivel ' + act.nivel + ' de ' + lista.length + ' · ' + esc(act.rol) + '</div>') : '<div class="aviso ok">Aprobaste todas las ' + nombre + '.</div>';
+    return h + '<div class="small muted" style="margin-top:8px">' + hechas + ' de ' + lista.length + ' aprobadas. Se habilitan de a una, en orden.</div></div>';
   }
   function panelModulos(mods, ac) {
     CONSIGNAS = (ac && ac.consignas) || [];
@@ -328,7 +329,7 @@
     h += '<div class="card sec-tit" id="mod-asinc"><h2>Módulos asincrónicos</h2><div class="small">Los módulos del Eje B (Aplicaciones) no siguen el cronograma de clases: los cursas a tu propio ritmo, en cualquier momento de tu formación.</div></div>';
     mods.forEach(function (m) { if (m.modulo) h += modulo(m); });
     if (!ac) return h;
-    h += '<div class="card sec-tit"><div>A continuación puedes seguir el avance de cada uno de los semestres que cursarás a lo largo de tu formación.</div></div>';
+    h += '<div class="card sec-tit"><h2>Ejes de formación</h2><div class="small">A continuación puedes seguir el avance de cada uno de los semestres que cursarás a lo largo de tu formación: los módulos de cada color y su estado.</div></div>';
     ac.semestres.forEach(function (s) {
       var t = SEM_TONO[s.color] || ['#ddd', '#f5f5f5'];
       var c = '<div class="card sem-card" style="border-left:6px solid ' + t[0] + '"><div class="small muted">' + (s.cursado ? 'Cursado: ' + esc(s.cursado) : 'Todavía no lo cursaste') + '</div>' +
@@ -339,14 +340,18 @@
         }).join('') + '</div>';
       h += caja('sem-' + s.color, 'Semestre ' + s.color, 'background:' + t[0], c);
     });
+    h += '<div class="card sec-tit" id="mod-trabajos"><h2>Trabajos y entregas</h2><div class="small">En estos cuatro apartados están los trabajos escritos de cada semestre, las prácticas supervisadas, la acreditación de cada rol y la tesis con las pasantías. ' +
+      'En cada uno puedes leer y descargar la consigna, hacer tu entrega y seguir su revisión: en revisión, aprobado o para rehacer. Revisar tu avance y hacer tus entregas a tiempo es tu responsabilidad; así vas completando tu formación.</div>' + legajo(ac) + '</div>';
     h += caja('trab', 'Trabajos escritos', 'background:#cfd8d6', '<div class="card">' + ac.trabajos.map(function (x) {
       return filaTrabajo(x, '<span class="punto-sem" style="background:' + (SEM_TONO[x.color] || ['#ccc'])[0] + '"></span><span class="small muted">' + esc(x.color) + ' · </span>');
-    }).join('') + NOTA_ENT + legajo(ac) + '</div>');
+    }).join('') + '</div>');
     h += caja('prac', 'Prácticas supervisadas', 'background:#cfd8d6', correlativo(ac.practicas, 'prácticas supervisadas'));
     h += caja('acre', 'Acreditación del rol', 'background:#cfd8d6', correlativo(ac.acreditaciones, 'acreditaciones del rol'));
     h += caja('tesis', 'Tesis de Psicodrama', 'background:#cfd8d6', '<div class="card">' +
       (ac.pasantia ? filaTrabajo(ac.pasantia, '<div class="small muted">Optativas, a definir con el Director.</div>') : '<div class="sem-mod"><div><b>Pasantías</b><div class="small muted">Optativas, a definir con el Director.</div></div>' + chip(ac.pasantias) + '</div>') +
-      ac.tesis.map(function (x) { return x.id ? filaTrabajo(x, '') : '<div class="sem-mod"><div>' + esc(x.nombre) + '</div>' + chip(x.estado) + '</div>'; }).join('') + '</div>');
+      ac.tesis.map(function (x) {
+        return x.id ? filaTrabajo(x, '') : '<div class="sem-mod"><div>' + esc(x.nombre) + (x.fecha ? '<div class="small muted">Fecha de aplicación: ' + esc(x.fecha) + '</div>' : '') + '</div>' + chip(x.estado) + '</div>';
+      }).join('') + '</div>');
     return h;
   }
   function modulo(card) {
