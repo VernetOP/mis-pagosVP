@@ -65,7 +65,7 @@
     var esEsa = r.sistema === 'ESA';
     $('logo').classList.toggle('oculto', !esEsa);
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
-    $('vista').innerHTML = (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 19</div>';
+    $('vista').innerHTML = (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 20</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
@@ -211,9 +211,9 @@
       '<button data-s="cro" class="s-cro' + (SEC === 'cro' ? ' on' : '') + '" style="--cc:' + colSem[0] + ';--cc-s:' + colSem[1] + ';--cc-t:' + colSem[2] + '">Semestre</button>' +
       (r.equipo ? '' : '<button data-s="pag" class="s-pag' + (SEC === 'pag' ? ' on' : '') + '">Pagos' + (deuda ? ' <span class="punto"></span>' : '') + '</button>') + '</div>';
     h += '<div class="panel p-ses' + (SEC === 'cur' ? '' : ' oculto') + '" id="p-cur">' +
-      (cn.curso.length ? cn.curso.map(recuadro).join('') : '<div class="card"><div class="vacio">Pronto encontrarás aquí la información de tu curso.</div></div>') +
+      (cn.curso.length ? cn.curso.map(function (c) { return recuadro(c, AMB === 'basica' ? cn0.academico : null); }).join('') : '<div class="card"><div class="vacio">Pronto encontrarás aquí la información de tu curso.</div></div>') +
       tarjetaAvisos(r) + '</div>';
-    if (verMod) h += '<div class="panel p-mod' + (SEC === 'mod' ? '' : ' oculto') + '" id="p-mod">' + panelModulos(mods) + '</div>';
+    if (verMod) h += '<div class="panel p-mod' + (SEC === 'mod' ? '' : ' oculto') + '" id="p-mod">' + panelModulos(mods, cn0.academico) + '</div>';
     h += '<div class="panel p-acu' + (SEC === 'cro' ? '' : ' oculto') + '" id="p-cro">' +
       (cn.cronograma.length ? cn.cronograma.map(function (c) { return c.clases || c.error ? cronograma(c) : recuadro(c); }).join('') : '<div class="card"><div class="vacio">El cronograma estará disponible pronto.</div></div>') + '</div>';
     if (avisos.length) h += '<div class="panel p-avi' + (SEC === 'avi' ? '' : ' oculto') + '" id="p-avi">' + avisos.map(function (a) {
@@ -225,7 +225,13 @@
     if (!r.equipo) h += '<div class="panel p-pag' + (SEC === 'pag' ? '' : ' oculto') + '" id="p-pag">' + pagosEsa(r, false) + '</div>';
     return h;
   }
-  function recuadro(c) {
+  var LEGAJO_TXT = 'Aquí tienes la carpeta de tu legajo, donde encontrarás todos los trabajos y documentos que se generen a lo largo de tu formación.';
+  function legajo(ac) {
+    if (!ac) return '';
+    return ac.legajo ? '<div class="legajo"><div class="small">' + LEGAJO_TXT + '</div><a class="btn" href="' + esc(ac.legajo) + '" target="_blank" rel="noopener">Abrir mi legajo</a></div>'
+      : '<div class="legajo small muted">Tu legajo estará disponible pronto.</div>';
+  }
+  function recuadro(c, ac) {
     var h = '<div class="card">' + (c.titulo ? '<h2>' + esc(c.titulo) + '</h2>' : '');
     if (c.texto) h += '<div class="terms">' + c.texto.split(/\n+/).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>';
     if (c.copiar) h += c.copiar.split(/\s*·\s*/).map(function (parte) {
@@ -236,6 +242,7 @@
     if (/^#pagar/.test(c.enlace || '')) h += '<button class="btn" data-irpagar="1" style="display:block;width:100%">' + esc(c.boton || 'Registrar un pago') + '</button>';
     else if (c.enlace) h += '<a class="btn" style="display:block;text-align:center;text-decoration:none" href="' + esc(c.enlace) + '" target="_blank" rel="noopener">' + esc(c.boton || 'Abrir') + '</a>';
     else if (c.boton) h += '<div class="small muted" style="margin-top:10px">' + esc(c.boton) + ': enlace disponible pronto.</div>';
+    if (ac && /^trabajos/i.test(c.titulo || '')) h += legajo(ac);
     return h + '</div>';
   }
   var PRIMERA_ESA = false, AMB = 'basica';
@@ -279,10 +286,67 @@
     if (/^revisar/i.test(c)) return '<div class="aviso warn" style="margin-top:8px">' + (card.tipo === 'asistencia' ? 'Anotaste todos los encuentros.' : 'Completaste todas las clases.') + ' La dirección revisará y confirmará el módulo.</div>';
     return '';
   }
-  function panelModulos(mods) {
-    var h = '<div class="card"><h2>Pensum ESA.VP 2026</h2><a href="pensum.jpg" target="_blank" rel="noopener"><img class="pensum" src="pensum.jpg" alt="Pensum ESA.VP 2026: ejes teóricos y ejes de formación"></a>' +
-      '<div class="small muted" style="margin-top:4px">Toca la imagen para verla completa.</div></div>';
-    mods.forEach(function (m) { h += m.modulo ? modulo(m) : recuadro(m); });
+  var SEM_TONO = { Verde: ['#6ADC8B', '#E3F8EA'], Azul: ['#99E5FF', '#E6F8FF'], Rojo: ['#F99B9B', '#FDE6E6'], Violeta: ['#B5A6F5', '#EEEAFD'] };
+  function chip(e) { return '<span class="est est-' + ({ Aprobado: 'ok', 'En curso': 'cur' }[e] || 'pen') + '">' + esc(e || 'Pendiente') + '</span>'; }
+  function caja(id, titulo, estilo, cuerpo) {
+    var ab = !!MOD_ABIERTO[id];
+    return '<button class="mod-btn sem-btn' + (ab ? ' abierto' : '') + '" data-mod="' + esc(id) + '" style="' + estilo + '"><span>' + esc(titulo) + '</span><span class="socio-x">▾</span></button>' +
+      '<div class="socio-cont' + (ab ? '' : ' oculto') + '" id="mod-' + esc(id) + '">' + cuerpo + '</div>';
+  }
+  var CONSIGNAS = [];
+  function estadoEntrega(t) {
+    var e = t.entrega; if (!e) return '';
+    if (e.estado === 'Rehacer' && t.estado !== 'Aprobado') return '<div class="small ent-mal">Debes rehacer este trabajo' + (e.nota ? ': ' + esc(e.nota) : '.') + '</div>';
+    if (e.estado === 'Por revisar') return '<div class="small ent-ok">Entregado el ' + esc(e.fecha) + ' · en revisión.</div>';
+    if (e.estado === 'Aprobado') return '<div class="small ent-ok">Aprobado el ' + esc(e.revision || e.fecha) + '.</div>';
+    return '';
+  }
+  function botonesTrabajo(t) {
+    var h = '';
+    if (CONSIGNAS.indexOf(t.id) >= 0) h += '<button class="btn-ent" data-consigna="' + esc(t.id) + '">' + (t.puedeSubir ? 'Consigna y entrega' : 'Leer consigna') + '</button>';
+    else if (t.puedeSubir) h += '<button class="btn-ent" data-consigna="' + esc(t.id) + '">Entregar</button>';
+    return h;
+  }
+  function filaTrabajo(t, pre) {
+    var enRev = t.entrega && t.entrega.estado === 'Por revisar' && t.estado !== 'Aprobado';
+    return '<div class="trab"><div class="trab-t">' + pre + '<b>' + esc(t.nombre) + '</b>' + (t.fecha ? '<div class="small muted">Fecha de entrega: ' + esc(t.fecha) + '</div>' : '') + estadoEntrega(t) + '</div>' +
+      '<div class="trab-e">' + (enRev ? '<span class="est est-cur">En revisión</span>' : chip(t.estado)) + botonesTrabajo(t) + '</div></div>';
+  }
+  var NOTA_ENT = '<div class="small muted nota-ent">Lee la consigna de cada trabajo y entrégalo desde aquí: se guarda en tu legajo y la dirección recibe el aviso para revisarlo.</div>';
+  function correlativo(lista, nombre) {
+    var act = lista.filter(function (x) { return x.estado !== 'Aprobado'; })[0], hechas = lista.filter(function (x) { return x.estado === 'Aprobado'; }).length;
+    var h = '<div class="card">';
+    h += act ? filaTrabajo(act, '<div class="small muted">Nivel ' + act.nivel + ' · ' + esc(act.rol) + '</div>') : '<div class="aviso ok">Aprobaste todas las ' + nombre + '.</div>';
+    return h + '<div class="small muted" style="margin-top:8px">' + hechas + ' de ' + lista.length + ' aprobadas. Se habilitan de a una, en orden.</div>' + (act ? NOTA_ENT : '') + '</div>';
+  }
+  function panelModulos(mods, ac) {
+    CONSIGNAS = (ac && ac.consignas) || [];
+    var ab = !!MOD_ABIERTO.pensum;
+    var h = caja('pensum', 'Pensum ESA.VP 2026', 'background:#2F4F4F;color:#fff', '<div class="card"><a href="pensum.jpg" target="_blank" rel="noopener"><img class="pensum" src="pensum.jpg" alt="Pensum ESA.VP 2026: ejes teóricos y ejes de formación"></a>' +
+      '<div class="small muted" style="margin-top:4px">Toca la imagen para verla completa.</div></div>');
+    mods.forEach(function (m) { if (!m.modulo) h += recuadro(m); });
+    h += '<div class="card sec-tit" id="mod-asinc"><h2>Módulos asincrónicos</h2><div class="small">Los módulos del Eje B (Aplicaciones) no siguen el cronograma de clases: los cursas a tu propio ritmo, en cualquier momento de tu formación.</div></div>';
+    mods.forEach(function (m) { if (m.modulo) h += modulo(m); });
+    if (!ac) return h;
+    h += '<div class="card sec-tit"><div>A continuación puedes seguir el avance de cada uno de los semestres que cursarás a lo largo de tu formación.</div></div>';
+    ac.semestres.forEach(function (s) {
+      var t = SEM_TONO[s.color] || ['#ddd', '#f5f5f5'];
+      var c = '<div class="card sem-card" style="border-left:6px solid ' + t[0] + '"><div class="small muted">' + (s.cursado ? 'Cursado: ' + esc(s.cursado) : 'Todavía no lo cursaste') + '</div>' +
+        s.modulos.map(function (m) {
+          var b = /^B/.test(m.cod), pend = b && m.estado !== 'Aprobado';
+          return '<div class="sem-mod"><div><b>' + esc(m.cod) + '.</b> ' + esc(m.nombre) +
+            (pend ? '<div class="small muted">Puedes cursar este módulo a tu propio ritmo. <a href="#" data-ir-mod="' + esc(m.cod) + '">Ir al módulo</a></div>' : '') + '</div>' + chip(m.estado) + '</div>';
+        }).join('') + '</div>';
+      h += caja('sem-' + s.color, 'Semestre ' + s.color, 'background:' + t[0], c);
+    });
+    h += caja('trab', 'Trabajos escritos', 'background:#cfd8d6', '<div class="card">' + ac.trabajos.map(function (x) {
+      return filaTrabajo(x, '<span class="punto-sem" style="background:' + (SEM_TONO[x.color] || ['#ccc'])[0] + '"></span><span class="small muted">' + esc(x.color) + ' · </span>');
+    }).join('') + NOTA_ENT + legajo(ac) + '</div>');
+    h += caja('prac', 'Prácticas supervisadas', 'background:#cfd8d6', correlativo(ac.practicas, 'prácticas supervisadas'));
+    h += caja('acre', 'Acreditación del rol', 'background:#cfd8d6', correlativo(ac.acreditaciones, 'acreditaciones del rol'));
+    h += caja('tesis', 'Tesis de Psicodrama', 'background:#cfd8d6', '<div class="card">' +
+      (ac.pasantia ? filaTrabajo(ac.pasantia, '<div class="small muted">Optativas, a definir con el Director.</div>') : '<div class="sem-mod"><div><b>Pasantías</b><div class="small muted">Optativas, a definir con el Director.</div></div>' + chip(ac.pasantias) + '</div>') +
+      ac.tesis.map(function (x) { return x.id ? filaTrabajo(x, '') : '<div class="sem-mod"><div>' + esc(x.nombre) + '</div>' + chip(x.estado) + '</div>'; }).join('') + '</div>');
     return h;
   }
   function modulo(card) {
@@ -331,6 +395,80 @@
     var cod = b.getAttribute('data-mod'); MOD_ABIERTO[cod] = !MOD_ABIERTO[cod];
     b.classList.toggle('abierto', MOD_ABIERTO[cod]); var c = $('mod-' + cod); if (c) c.classList.toggle('oculto', !MOD_ABIERTO[cod]);
   });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('[data-ir-mod]'); if (!a) return;
+    e.preventDefault(); var cod = a.getAttribute('data-ir-mod'); MOD_ABIERTO[cod] = true; pintar();
+    var b = document.querySelector('[data-mod="' + cod + '"]'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  // ---------------------------------------------------------------- ventana: consigna y entrega de un trabajo
+  function trabajoDe(id) {
+    var ac = (DATA.roles[ROL].contenidos || {}).academico || {};
+    return (ac.trabajos || []).concat(ac.practicas || [], ac.acreditaciones || [], ac.tesis || [], ac.pasantia ? [ac.pasantia] : []).filter(function (x) { return x.id === id; })[0];
+  }
+  function cerrarVentana() { var v = $('ventana'); if (v) v.remove(); document.body.classList.remove('sin-scroll'); }
+  function abrirVentana(id) {
+    var t = trabajoDe(id); if (!t) return;
+    cerrarVentana();
+    var v = document.createElement('div'); v.id = 'ventana'; v.className = 'ventana';
+    var sube = t.puedeSubir;
+    v.innerHTML = '<div class="ventana-c"><button class="ventana-x" data-cerrar="1" aria-label="Cerrar">✕</button>' +
+      '<h2 id="v-tit">' + esc(t.nombre || 'Trabajo') + '</h2><div id="v-cons" class="consigna"><div class="small muted">Cargando la consigna…</div></div>' +
+      (CONSIGNAS.indexOf(id) >= 0 ? '<button class="btn btn-sec2" id="v-pdf">Descargar consigna</button>' : '') +
+      (sube ? '<div class="v-ent"><h3>Entregar mi trabajo</h3>' +
+        '<label class="small"><b>Archivos</b> (documentos y fotos, hasta 10 MB cada uno; los videos no se suben aquí)<input type="file" id="v-arch" multiple></label>' +
+        '<label class="small"><b>Enlace del video de YouTube</b>' + (/^PS/.test(id) ? '' : ' (si corresponde)') + '<input type="url" id="v-video" placeholder="https://youtu.be/…"></label>' +
+        '<button class="btn" id="v-enviar">Enviar entrega</button><div id="v-msg" class="small"></div></div>'
+        : '<div class="small muted" style="margin-top:12px">' + (t.estado === 'Aprobado' ? 'Este trabajo ya está aprobado.' : t.entrega && t.entrega.estado === 'Por revisar' ? 'Ya entregaste este trabajo; la dirección lo está revisando.' : 'La entrega de este trabajo se habilita cuando corresponda en tu recorrido.') + '</div>') +
+      '</div>';
+    document.body.appendChild(v); document.body.classList.add('sin-scroll');
+    if (CONSIGNAS.indexOf(id) >= 0) enviar({ a: 'consigna', t: TOKEN, id: id }).then(function (d) {
+      if (!d.ok) throw new Error(d.error);
+      var c = $('v-cons'); if (!c) return;
+      c.innerHTML = d.html + (d.general ? '<details class="v-gen"><summary>Requisitos generales para las entregas</summary>' + d.general + '</details>' : '');
+      c.querySelectorAll('a').forEach(function (a) { a.target = '_blank'; a.rel = 'noopener'; });
+    }).catch(function (err) { var c = $('v-cons'); if (c) c.innerHTML = '<div class="aviso warn">' + esc(err.message || 'No se pudo leer la consigna.') + '</div>'; });
+    else $('v-cons').innerHTML = '<div class="small muted">La consigna de este trabajo estará disponible pronto.</div>';
+  }
+  function base64De(f) {
+    return new Promise(function (ok, mal) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.onerror = function () { mal(new Error('No se pudo leer ' + f.name)); }; fr.readAsDataURL(f); });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-consigna]'); if (b) return abrirVentana(b.getAttribute('data-consigna'));
+    if (e.target.closest && (e.target.closest('[data-cerrar]') || e.target.id === 'ventana')) return cerrarVentana();
+    if (e.target.id === 'v-pdf') {
+      var bt = e.target; bt.disabled = true; bt.textContent = 'Preparando…';
+      enviar({ a: 'consignaPdf', t: TOKEN, id: VENTANA_ID }).then(function (d) {
+        if (!d.ok) throw new Error(d.error);
+        var bin = atob(d.datos), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/pdf' })); a.download = d.nombre; document.body.appendChild(a); a.click(); a.remove();
+        bt.disabled = false; bt.textContent = 'Descargar consigna';
+      }).catch(function (err) { bt.disabled = false; bt.textContent = 'Descargar consigna'; alert(err.message || 'No se pudo descargar.'); });
+    }
+    if (e.target.id === 'v-enviar') {
+      var bt2 = e.target, msg = $('v-msg'), fs = Array.prototype.slice.call(($('v-arch') || {}).files || []), video = (($('v-video') || {}).value || '').trim();
+      if (!fs.length && !video) { msg.textContent = 'Elige al menos un archivo o pega el enlace.'; return; }
+      var vid = fs.filter(function (f) { return /^video\//.test(f.type) || /\.(mp4|mov|avi|mkv|webm|3gp|m4v|wmv)$/i.test(f.name); })[0];
+      if (vid) { msg.textContent = vid.name + ' es un video: súbelo a YouTube y pega aquí el enlace.'; return; }
+      if (video && !/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(video)) { msg.textContent = 'El video debe ser un enlace de YouTube.'; return; }
+      var grande = fs.filter(function (f) { return f.size > 10 * 1024 * 1024; })[0];
+      if (grande) { msg.textContent = grande.name + ' supera los 10 MB.'; return; }
+      bt2.disabled = true; var hechos = [], id2 = VENTANA_ID;
+      var paso = Promise.resolve();
+      fs.forEach(function (f, i) {
+        paso = paso.then(function () { msg.textContent = 'Subiendo ' + (i + 1) + ' de ' + fs.length + ': ' + f.name + '…'; return base64De(f); })
+          .then(function (b64) { return enviar({ a: 'subir', t: TOKEN, id: id2, nombre: f.name, tipo: f.type, datos: b64 }); })
+          .then(function (d) { if (!d.ok) throw new Error(d.error); hechos.push({ nombre: d.nombre, url: d.url }); });
+      });
+      paso.then(function () { msg.textContent = 'Registrando la entrega…'; return enviar({ a: 'entregar', t: TOKEN, id: id2, archivos: hechos, video: video }); })
+        .then(function (d) {
+          if (!d.ok) throw new Error(d.error);
+          var t = trabajoDe(id2); if (t) { t.entrega = d.entrega; t.puedeSubir = false; }
+          cerrarVentana(); pintar(); alert('¡Listo! Tu trabajo quedó entregado y guardado en tu legajo. La dirección recibió el aviso para revisarlo.');
+        }).catch(function (err) { bt2.disabled = false; msg.textContent = err.message || 'No se pudo enviar. Inténtalo de nuevo.'; });
+    }
+  });
+  var VENTANA_ID = '';
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-consigna]'); if (b) VENTANA_ID = b.getAttribute('data-consigna'); }, true);
   function modDe(cod) { return ((DATA.roles[ROL].contenidos || {}).modulos || []).filter(function (x) { return x.modulo === cod; })[0]; }
   document.addEventListener('change', function (e) {
     var ck = e.target; if (!ck.matches || !ck.matches('input[data-lec]')) return;

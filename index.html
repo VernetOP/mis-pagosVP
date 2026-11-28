@@ -153,6 +153,32 @@
   .socio-ck input{width:22px;height:22px;accent-color:#1aa58f}
   .lec-prog{margin-top:10px} .lec-bar{height:10px;background:#e3fbf3;border-radius:6px;overflow:hidden;margin-bottom:6px}
   .lec-bar span{display:block;height:100%;background:#1aa58f}
+  .sem-btn{font-size:18px;letter-spacing:.04em}
+  .sec-tit{background:#f4f7f6} .sec-tit h2{margin-bottom:4px}
+  .sem-mod,.trab{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+  .sem-mod:first-of-type,.trab:first-of-type{border-top:0}
+  .sem-card .sem-mod:nth-child(2){border-top:0}
+  .trab-t{min-width:0} .trab-e{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+  .est{flex:none;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+  .est-ok{background:#e3f4e8;color:#1e6b3a} .est-cur{background:#e5eef9;color:#1d4f87} .est-pen{background:#fff3df;color:#8a5a00}
+  .btn-ent{background:#2F4F4F;color:#fff;padding:6px 14px;font-size:14px;border-radius:999px}
+  .ent-ok{color:#1e6b3a;text-align:right;max-width:150px}
+  .punto-sem{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .nota-ent{margin-top:10px}
+  .ent-mal{color:#9a2d22;max-width:220px}
+  .ventana{position:fixed;inset:0;background:rgba(20,30,30,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+  .ventana-c{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px 28px;position:relative}
+  @media (min-width:700px){.ventana{align-items:center}.ventana-c{border-radius:18px}}
+  .ventana-x{position:absolute;top:10px;right:10px;background:var(--grey);color:var(--ink);width:36px;height:36px;border-radius:50%;padding:0}
+  .ventana-c h2{margin:0 40px 10px 0}
+  .consigna{font-size:15px;line-height:1.5} .consigna h1{font-size:17px;margin:4px 0 8px} .consigna p{margin:6px 0} .consigna a{color:#1155cc;word-break:break-word}
+  .consigna ul,.consigna ol{padding-left:22px;margin:6px 0}
+  .v-gen{margin-top:12px;background:#f4f7f6;border-radius:10px;padding:8px 12px;font-size:14px} .v-gen summary{font-weight:700;cursor:pointer}
+  .btn-sec2{display:block;width:100%;margin-top:14px;background:var(--grey);color:var(--ink)}
+  .v-ent{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+  .v-ent h3{margin:0} .v-ent label{display:flex;flex-direction:column;gap:4px} .v-ent input{font:inherit;padding:8px;border:1px solid #cfd8d6;border-radius:8px}
+  body.sin-scroll{overflow:hidden}
+  .legajo{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)} .legajo .btn{display:block;text-align:center;text-decoration:none;margin-top:8px}
   @media (max-width:420px){.cl-det{padding-left:10px}}
   .cuenta{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
   .cuenta:first-of-type{border-top:0}
@@ -175,8 +201,8 @@
 </main>
 <button id="instalar" class="btn oculto">Instalar app</button>
 <footer>Los pagos que registras quedan pendientes hasta que el Lic. Vernet los confirma.</footer>
-<script src="config.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="app.js?v=20"></script>
 <a class="wa" id="wa" href="https://wa.me/5491167499410?text=Hola%20Oswaldo%2C%20te%20escribo%20por%3A%20" target="_blank" rel="noopener" aria-label="Escribir a Oswaldo por WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg>WhatsApp</a>
 </body>
 </html>
