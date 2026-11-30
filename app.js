@@ -427,6 +427,7 @@
       (soloEntrega ? '' : '<div id="v-cons" class="consigna"><div class="small muted">Cargando la consigna…</div></div>' +
         (CONSIGNAS.indexOf(id) >= 0 ? '<button class="btn btn-sec2" id="v-pdf">Descargar consigna</button>' : '')) +
       (sube ? '<div class="v-ent"><h3>Entregar mi trabajo</h3>' +
+        (id === 'TS' || id === 'TD' ? '<label class="small"><b>Título de tu tesis</b>' + (id === 'TS' ? '' : ' (si ya lo tienes)') + ' — es el que figurará en tu certificado<input type="text" id="v-titulo" maxlength="300" value="' + esc(((DATA.roles[ROL].contenidos || {}).academico || {}).tesisTitulo || '') + '"></label>' : '') +
         '<label class="small"><b>Archivos</b> (documentos y fotos, hasta 10 MB cada uno; los videos no se suben aquí)<input type="file" id="v-arch" multiple></label>' +
         '<label class="small"><b>Enlace del video de YouTube</b>' + (/^PS/.test(id) ? '' : ' (si corresponde)') + '<input type="url" id="v-video" placeholder="https://youtu.be/…"></label>' +
         '<button class="btn" id="v-enviar">Enviar entrega</button><div id="v-msg" class="small"></div></div>'
@@ -461,6 +462,8 @@
     if (e.target.id === 'v-enviar') {
       var bt2 = e.target, msg = $('v-msg'), fs = Array.prototype.slice.call(($('v-arch') || {}).files || []), video = (($('v-video') || {}).value || '').trim();
       if (!fs.length && !video) { msg.textContent = 'Elige al menos un archivo o pega el enlace.'; return; }
+      var titulo = (($('v-titulo') || {}).value || '').trim();
+      if (VENTANA_ID === 'TS' && !titulo) { msg.textContent = 'Escribe el título de tu tesis.'; return; }
       var vid = fs.filter(function (f) { return /^video\//.test(f.type) || /\.(mp4|mov|avi|mkv|webm|3gp|m4v|wmv)$/i.test(f.name); })[0];
       if (vid) { msg.textContent = vid.name + ' es un video: súbelo a YouTube y pega aquí el enlace.'; return; }
       if (video && !/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(video)) { msg.textContent = 'El video debe ser un enlace de YouTube.'; return; }
@@ -473,10 +476,10 @@
           .then(function (b64) { return enviar({ a: 'subir', t: TOKEN, id: id2, nombre: f.name, tipo: f.type, datos: b64 }); })
           .then(function (d) { if (!d.ok) throw new Error(d.error); hechos.push({ nombre: d.nombre, url: d.url }); });
       });
-      paso.then(function () { msg.textContent = 'Registrando la entrega…'; return enviar({ a: 'entregar', t: TOKEN, id: id2, archivos: hechos, video: video }); })
+      paso.then(function () { msg.textContent = 'Registrando la entrega…'; return enviar({ a: 'entregar', t: TOKEN, id: id2, archivos: hechos, video: video, titulo: titulo }); })
         .then(function (d) {
           if (!d.ok) throw new Error(d.error);
-          var t = trabajoDe(id2); if (t) { t.entrega = d.entrega; t.puedeSubir = false; }
+          var t = trabajoDe(id2); if (t) { t.entrega = d.entrega; t.puedeSubir = false; } if (titulo && (id2 === 'TS' || id2 === 'TD')) ((DATA.roles[ROL].contenidos || {}).academico || {}).tesisTitulo = titulo;
           cerrarVentana(); pintar(); alert('¡Listo! Tu trabajo quedó entregado y guardado en tu legajo. La dirección recibió el aviso para revisarlo.');
         }).catch(function (err) { bt2.disabled = false; msg.textContent = err.message || 'No se pudo enviar. Inténtalo de nuevo.'; });
     }
