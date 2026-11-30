@@ -65,7 +65,7 @@
     var esEsa = r.sistema === 'ESA';
     $('logo').classList.toggle('oculto', !esEsa);
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
-    $('vista').innerHTML = (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 21</div>';
+    $('vista').innerHTML = (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 22</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
@@ -305,8 +305,8 @@
   }
   function botonesTrabajo(t) {
     var h = '';
-    if (CONSIGNAS.indexOf(t.id) >= 0) h += '<button class="btn-ent" data-consigna="' + esc(t.id) + '">' + (t.puedeSubir ? 'Consigna y entrega' : 'Leer consigna') + '</button>';
-    else if (t.puedeSubir) h += '<button class="btn-ent" data-consigna="' + esc(t.id) + '">Entregar</button>';
+    if (CONSIGNAS.indexOf(t.id) >= 0) h += '<button class="btn-ent btn-cons" data-consigna="' + esc(t.id) + '">Leer consigna</button>';
+    if (t.puedeSubir) h += '<button class="btn-ent" data-entregar="' + esc(t.id) + '">Entregar</button>';
     return h;
   }
   function filaTrabajo(t, pre) {
@@ -411,14 +411,16 @@
     return (ac.trabajos || []).concat(ac.practicas || [], ac.acreditaciones || [], ac.tesis || [], ac.pasantia ? [ac.pasantia] : []).filter(function (x) { return x.id === id; })[0];
   }
   function cerrarVentana() { var v = $('ventana'); if (v) v.remove(); document.body.classList.remove('sin-scroll'); }
-  function abrirVentana(id) {
+  function abrirVentana(id, soloEntrega) {
     var t = trabajoDe(id); if (!t) return;
+    VENTANA_ID = id;
     cerrarVentana();
     var v = document.createElement('div'); v.id = 'ventana'; v.className = 'ventana';
     var sube = t.puedeSubir;
     v.innerHTML = '<div class="ventana-c"><button class="ventana-x" data-cerrar="1" aria-label="Cerrar">✕</button>' +
-      '<h2 id="v-tit">' + esc(t.nombre || 'Trabajo') + '</h2><div id="v-cons" class="consigna"><div class="small muted">Cargando la consigna…</div></div>' +
-      (CONSIGNAS.indexOf(id) >= 0 ? '<button class="btn btn-sec2" id="v-pdf">Descargar consigna</button>' : '') +
+      '<h2 id="v-tit">' + esc(t.nombre || 'Trabajo') + '</h2>' +
+      (soloEntrega ? '' : '<div id="v-cons" class="consigna"><div class="small muted">Cargando la consigna…</div></div>' +
+        (CONSIGNAS.indexOf(id) >= 0 ? '<button class="btn btn-sec2" id="v-pdf">Descargar consigna</button>' : '')) +
       (sube ? '<div class="v-ent"><h3>Entregar mi trabajo</h3>' +
         '<label class="small"><b>Archivos</b> (documentos y fotos, hasta 10 MB cada uno; los videos no se suben aquí)<input type="file" id="v-arch" multiple></label>' +
         '<label class="small"><b>Enlace del video de YouTube</b>' + (/^PS/.test(id) ? '' : ' (si corresponde)') + '<input type="url" id="v-video" placeholder="https://youtu.be/…"></label>' +
@@ -426,6 +428,7 @@
         : '<div class="small muted" style="margin-top:12px">' + (t.estado === 'Aprobado' ? 'Este trabajo ya está aprobado.' : t.entrega && t.entrega.estado === 'Por revisar' ? 'Ya entregaste este trabajo; la dirección lo está revisando.' : 'La entrega de este trabajo se habilita cuando corresponda en tu recorrido.') + '</div>') +
       '</div>';
     document.body.appendChild(v); document.body.classList.add('sin-scroll');
+    if (soloEntrega) return;
     if (CONSIGNAS.indexOf(id) >= 0) enviar({ a: 'consigna', t: TOKEN, id: id }).then(function (d) {
       if (!d.ok) throw new Error(d.error);
       var c = $('v-cons'); if (!c) return;
@@ -439,6 +442,7 @@
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-consigna]'); if (b) return abrirVentana(b.getAttribute('data-consigna'));
+    var be = e.target.closest && e.target.closest('[data-entregar]'); if (be) return abrirVentana(be.getAttribute('data-entregar'), true);
     if (e.target.closest && (e.target.closest('[data-cerrar]') || e.target.id === 'ventana')) return cerrarVentana();
     if (e.target.id === 'v-pdf') {
       var bt = e.target; bt.disabled = true; bt.textContent = 'Preparando…';
@@ -473,7 +477,6 @@
     }
   });
   var VENTANA_ID = '';
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-consigna]'); if (b) VENTANA_ID = b.getAttribute('data-consigna'); }, true);
   function modDe(cod) { return ((DATA.roles[ROL].contenidos || {}).modulos || []).filter(function (x) { return x.modulo === cod; })[0]; }
   document.addEventListener('change', function (e) {
     var ck = e.target; if (!ck.matches || !ck.matches('input[data-lec]')) return;
