@@ -1,4 +1,4 @@
-const C='mispagos-v24';
+const C='mispagos-v25';
 // Recordatorios: el aviso llega por Firebase Cloud Messaging y este archivo lo muestra, aunque la app esté cerrada.
 self.addEventListener('push',e=>{
   let d={};try{d=e.data?e.data.json():{};}catch(x){d={notification:{body:e.data?e.data.text():''}};}

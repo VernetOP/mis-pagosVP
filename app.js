@@ -41,7 +41,7 @@
       $('vista').innerHTML = '<div class="card"><h2>Enlace personal</h2><p>Para ver tu cuenta, abre el enlace personal que te envió el Lic. Vernet por WhatsApp. Después de abrirlo una vez, puedes instalar la app y entrar directamente.</p></div>';
       return;
     }
-    llamar(COMO ? { a: 'estadoComo', k: COMO.k, c: COMO.c } : { a: 'estado', t: TOKEN }).then(function (d) {
+    llamar(COMO ? { a: 'estadoComo', k: COMO.k, cod: COMO.c } : { a: 'estado', t: TOKEN }).then(function (d) {
       if (!d.ok) throw new Error(d.error);
       d.roles.sort(function (a, b) { return ORDEN[a.sistema] - ORDEN[b.sistema]; });
       DATA = d; $('saludo').textContent = 'Hola, ' + d.nombre.split(' ')[0];
@@ -69,7 +69,7 @@
     $('logo').classList.toggle('oculto', !esEsa);
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
     $('vista').innerHTML = (COMO ? '<div class="aviso warn" style="margin-bottom:12px"><b>Vista de la dirección.</b> Así ve la app ' + esc(DATA.nombre) + '. Solo lectura: los botones no registran cambios.</div>' : '') +
-      (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 24</div>';
+      (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 25</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
