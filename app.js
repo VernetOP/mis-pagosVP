@@ -65,7 +65,7 @@
     var esEsa = r.sistema === 'ESA';
     $('logo').classList.toggle('oculto', !esEsa);
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
-    $('vista').innerHTML = (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 22</div>';
+    $('vista').innerHTML = (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 23</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
@@ -341,7 +341,7 @@
       h += caja('sem-' + s.color, 'Semestre ' + s.color, 'background:' + t[0], c);
     });
     h += '<div class="card sec-tit" id="mod-trabajos"><h2>Trabajos y entregas</h2><div class="small">En estos cuatro apartados están los trabajos escritos de cada semestre, las prácticas supervisadas, la acreditación de cada rol y la tesis con las pasantías. ' +
-      'En cada uno puedes leer y descargar la consigna, hacer tu entrega y seguir su revisión: en revisión, aprobado o para rehacer. Revisar tu avance y hacer tus entregas a tiempo es tu responsabilidad; así vas completando tu formación.</div>' + legajo(ac) + '</div>';
+      'En cada uno puedes leer y descargar la consigna, hacer tu entrega y seguir su revisión: en revisión, aprobado o para rehacer. Revisar tu avance y hacer tus entregas a tiempo es tu responsabilidad; así vas completando tu formación.</div></div>';
     h += caja('trab', 'Trabajos escritos', 'background:#cfd8d6', '<div class="card">' + ac.trabajos.map(function (x) {
       return filaTrabajo(x, '<span class="punto-sem" style="background:' + (SEM_TONO[x.color] || ['#ccc'])[0] + '"></span><span class="small muted">' + esc(x.color) + ' · </span>');
     }).join('') + '</div>');
@@ -352,6 +352,7 @@
       ac.tesis.map(function (x) {
         return x.id ? filaTrabajo(x, '') : '<div class="sem-mod"><div>' + esc(x.nombre) + (x.fecha ? '<div class="small muted">Fecha de aplicación: ' + esc(x.fecha) + '</div>' : '') + '</div>' + chip(x.estado) + '</div>';
       }).join('') + '</div>');
+    h += '<div class="card">' + legajo(ac).replace('class="legajo"', 'class="legajo legajo-solo"') + '</div>';
     return h;
   }
   function modulo(card) {
