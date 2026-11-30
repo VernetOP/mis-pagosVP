@@ -7,8 +7,9 @@
   var TITULO = { PAC: 'Psicoterapia', SUP: 'Supervisiones', ESA: 'Formación' }, ORDEN = { PAC: 0, SUP: 1, ESA: 2 };
 
   // ---------- enlace personal (token)
-  var TOKEN = '';
-  try {
+  var TOKEN = '', COMO = null;   // COMO: la dirección ve la app como otra persona (solo lectura)
+  (function () { var u = new URLSearchParams(location.search); if (u.get('como') && u.get('c')) COMO = { k: u.get('como'), c: u.get('c') }; })();
+  if (!COMO) try {
     var q = new URLSearchParams(location.search).get('t');
     if (q) { localStorage.setItem('mp_token', q); history.replaceState(null, '', location.pathname); }
     TOKEN = q || localStorage.getItem('mp_token') || '';
@@ -29,16 +30,18 @@
     return fetch(API + '?' + new URLSearchParams(params).toString(), { method: 'GET' }).then(function (r) { return r.json(); });
   }
   function enviar(body) {
+    if (COMO && !/^consigna(Pdf)?$/.test(body.a)) return Promise.resolve({ ok: false, error: 'Vista de la dirección: aquí no se registran cambios.' });
+    if (COMO) body.k = COMO.k;
     return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
   }
 
   // ---------- carga
   function cargar() {
-    if (!TOKEN) {
+    if (!TOKEN && !COMO) {
       $('vista').innerHTML = '<div class="card"><h2>Enlace personal</h2><p>Para ver tu cuenta, abre el enlace personal que te envió el Lic. Vernet por WhatsApp. Después de abrirlo una vez, puedes instalar la app y entrar directamente.</p></div>';
       return;
     }
-    llamar({ a: 'estado', t: TOKEN }).then(function (d) {
+    llamar(COMO ? { a: 'estadoComo', k: COMO.k, c: COMO.c } : { a: 'estado', t: TOKEN }).then(function (d) {
       if (!d.ok) throw new Error(d.error);
       d.roles.sort(function (a, b) { return ORDEN[a.sistema] - ORDEN[b.sistema]; });
       DATA = d; $('saludo').textContent = 'Hola, ' + d.nombre.split(' ')[0];
@@ -65,7 +68,8 @@
     var esEsa = r.sistema === 'ESA';
     $('logo').classList.toggle('oculto', !esEsa);
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
-    $('vista').innerHTML = (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 23</div>';
+    $('vista').innerHTML = (COMO ? '<div class="aviso warn" style="margin-bottom:12px"><b>Vista de la dirección.</b> Así ve la app ' + esc(DATA.nombre) + '. Solo lectura: los botones no registran cambios.</div>' : '') +
+      (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 24</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
@@ -577,6 +581,7 @@
   var instalada = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   function avisosActivos() { try { return localStorage.getItem('mp_avisos') === TOKEN && Notification.permission === 'granted'; } catch (e) { return false; } }
   function tarjetaAvisos(r) {
+    if (COMO) return '';
     if (avisosActivos()) return '<div class="small muted" id="avisos" style="margin:4px 0 14px">Recordatorios activados en este celular. <a href="#" id="probar">Enviar un aviso de prueba</a><div id="avisos-msj"></div></div>';
     if (!('Notification' in window) || !('serviceWorker' in navigator)) {
       if (esIOS && !instalada) return '<div class="aviso warn">Para recibir recordatorios en iPhone, primero instala la app: toca <b>Compartir</b> y luego <b>Agregar a inicio</b>. Después ábrela desde el ícono.</div>';
