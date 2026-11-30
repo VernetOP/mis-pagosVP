@@ -1,3 +1,101 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VernetO Gestión</title>
-<meta http-equiv="refresh" content="0; url=https://vernetop.github.io/verneto-gestion/"></head>
-<body style="background:#000;color:#eee;font-family:system-ui;text-align:center;padding-top:30vh">VernetO Gestión se mudó: <a style="color:#fff" href="https://vernetop.github.io/verneto-gestion/">abrir</a></body></html>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VernetO Gestión</title>
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VernetO Gestión">
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#f2f2f2;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
+  img{width:150px;height:150px;border-radius:28px}
+  h1{font-weight:700;font-size:26px;margin:18px 0 4px}
+  p{color:#a9a9a9;font-size:15px;max-width:360px;line-height:1.45;margin:6px 0}
+  .btn{display:inline-block;margin-top:18px;background:#f2f2f2;color:#000;text-decoration:none;font-weight:600;border:0;border-radius:12px;padding:13px 22px;font-size:16px;cursor:pointer}
+  .sec{background:transparent;color:#f2f2f2;border:1px solid #555;margin-top:10px}
+  .oculto{display:none}
+  small{color:#6f6f6f;margin-top:26px;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <img src="icon-512.png" alt="">
+  <h1>VernetO Gestión</h1>
+  <p id="estado">Abriendo su panel…</p>
+  <button class="btn oculto" id="activar">Activar avisos de pagos</button>
+  <p id="avmsj" class="oculto"></p>
+  <a class="btn" id="abrir" href="#">Abrir el panel</a>
+  <button class="btn sec oculto" id="instalar">Instalar en este dispositivo</button>
+  <p id="ayuda" class="oculto">Para instalarla: en Chrome, menú ⋮ › «Instalar app» o «Agregar a la pantalla de inicio». En iPhone: Compartir › «Agregar a inicio».</p>
+  <small id="modo"></small>
+</main>
+<script src="/mis-pagosVP/config.js?v=14"></script>
+<script>
+  // Panel de control (Apps Script): Control de Pacientes real.
+  var PANEL = 'https://script.google.com/a/macros/verneto.com.ar/s/AKfycbw5mbS7b9ADEwvKUF5YbhQK2skMmpVtmPmHGJvfkUccskiBcSR9nlEuGUK99DqJp8SKlA/exec';
+  var PRUEBA = false;
+  var $ = function (id) { return document.getElementById(id); };
+  var instalada = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  var ua = navigator.userAgent, plataforma = (/Android/i.test(ua) ? 'Android' : /iPhone|iPad/i.test(ua) ? 'iPhone' : 'PC') + (instalada ? ' (VernetO Gestión)' : ' (navegador)');
+  var soporta = 'serviceWorker' in navigator && 'Notification' in window && 'PushManager' in window;
+  $('modo').textContent = PRUEBA ? 'Versión de prueba · panel de las copias' : '';
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  // Arma la dirección del panel; si hay un código de avisos nuevo (o de hace más de 7 días), se lo pasa al panel para registrarlo.
+  function direccion(token) {
+    if (!token) return PANEL;
+    var prev = {}; try { prev = JSON.parse(localStorage.getItem('gst_fcm') || '{}'); } catch (e) {}
+    if (prev.t === token && Date.now() - (prev.f || 0) < 7 * 86400000) return PANEL;
+    try { localStorage.setItem('gst_fcm', JSON.stringify({ t: token, f: Date.now() })); } catch (e) {}
+    return PANEL + '?fcm=' + encodeURIComponent(token) + '&pl=' + encodeURIComponent(plataforma);
+  }
+  function cargar(u) { return new Promise(function (ok, mal) { var s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = mal; document.head.appendChild(s); }); }
+  // Usa el mismo registro de avisos que la app VernetO (así las dos conviven en el mismo dispositivo).
+  function obtenerToken() {
+    return cargar('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js')
+      .then(function () { return cargar('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js'); })
+      .then(function () { return navigator.serviceWorker.register('/mis-pagosVP/sw.js', { scope: '/mis-pagosVP/' }); })
+      .then(function (reg) {
+        if (!firebase.apps.length) firebase.initializeApp(self.MP_FB);
+        return firebase.messaging().getToken({ vapidKey: self.MP_VAPID, serviceWorkerRegistration: reg });
+      });
+  }
+  function ir(token) { location.href = direccion(token); }
+  function mensaje(t) { $('avmsj').textContent = t; $('avmsj').classList.remove('oculto'); }
+
+  $('abrir').href = PANEL;
+  $('abrir').onclick = function (e) { e.preventDefault(); if (soporta && Notification.permission === 'granted') obtenerToken().then(ir, function () { ir(); }); else ir(); };
+  $('activar').onclick = function () {
+    mensaje('Activando…');
+    Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') { mensaje('Las notificaciones quedaron bloqueadas. Puede habilitarlas en los ajustes del navegador o de la app.'); return; }
+      return obtenerToken().then(function (t) { try { localStorage.removeItem('gst_fcm'); } catch (e) {} mensaje('Listo. Abriendo el panel para registrar este dispositivo…'); setTimeout(function () { ir(t); }, 600); });
+    }).catch(function () { mensaje('No se pudieron activar los avisos en este dispositivo.'); });
+  };
+
+  if (!soporta) {
+    if (instalada) setTimeout(function () { ir(); }, 350);
+  } else if (Notification.permission === 'granted') {
+    $('estado').textContent = instalada ? 'Abriendo su panel…' : 'Los avisos de pagos están activos en este dispositivo.';
+    if (instalada) obtenerToken().then(ir, function () { ir(); });
+  } else if (Notification.permission === 'default') {
+    $('estado').textContent = 'Active los avisos para recibir en este dispositivo cada pago que quede pendiente de confirmar.';
+    $('activar').classList.remove('oculto');
+  } else if (instalada) setTimeout(function () { ir(); }, 350);
+  if (!instalada) $('ayuda').classList.remove('oculto');
+
+  var aviso = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); aviso = e;
+    var b = $('instalar'); b.classList.remove('oculto');
+    b.onclick = function () { aviso.prompt(); aviso.userChoice.then(function () { b.classList.add('oculto'); }); };
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted && instalada) $('estado').textContent = 'Toque «Abrir el panel» para volver a entrar.'; });
+</script>
+</body>
+</html>
