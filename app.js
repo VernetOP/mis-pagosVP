@@ -293,7 +293,8 @@
     return '';
   }
   var SEM_TONO = { Verde: ['#6ADC8B', '#E3F8EA'], Azul: ['#99E5FF', '#E6F8FF'], Rojo: ['#F99B9B', '#FDE6E6'], Violeta: ['#B5A6F5', '#EEEAFD'] };
-  function chip(e) { return '<span class="est est-' + ({ Aprobado: 'ok', 'En curso': 'cur' }[e] || 'pen') + '">' + esc(e || 'Pendiente') + '</span>'; }
+  function hecho(e) { return /^(Aprobado|Reconocido|No aplica)$/.test(e); }
+  function chip(e) { return '<span class="est est-' + ({ Aprobado: 'ok', Reconocido: 'ok', 'No aplica': 'ok', 'En curso': 'cur' }[e] || 'pen') + '">' + esc(e || 'Pendiente') + '</span>'; }
   function caja(id, titulo, estilo, cuerpo) {
     var ab = !!MOD_ABIERTO[id];
     return '<button class="mod-btn sem-btn' + (ab ? ' abierto' : '') + '" data-mod="' + esc(id) + '" style="' + estilo + '"><span>' + esc(titulo) + '</span><span class="socio-x">▾</span></button>' +
@@ -302,7 +303,7 @@
   var CONSIGNAS = [];
   function estadoEntrega(t) {
     var e = t.entrega; if (!e) return '';
-    if (e.estado === 'Rehacer' && t.estado !== 'Aprobado') return '<div class="small ent-mal">Debes rehacer este trabajo' + (e.nota ? ': ' + esc(e.nota) : '.') + '</div>';
+    if (e.estado === 'Rehacer' && !hecho(t.estado)) return '<div class="small ent-mal">Debes rehacer este trabajo' + (e.nota ? ': ' + esc(e.nota) : '.') + '</div>';
     if (e.estado === 'Por revisar') return '<div class="small ent-ok">Entregado el ' + esc(e.fecha) + ' · en revisión.</div>';
     if (e.estado === 'Aprobado') return '<div class="small ent-ok">Aprobado el ' + esc(e.revision || e.fecha) + '.</div>';
     return '';
@@ -314,12 +315,12 @@
     return h;
   }
   function filaTrabajo(t, pre) {
-    var enRev = t.entrega && t.entrega.estado === 'Por revisar' && t.estado !== 'Aprobado';
+    var enRev = t.entrega && t.entrega.estado === 'Por revisar' && !hecho(t.estado);
     return '<div class="trab"><div class="trab-t">' + pre + '<b>' + esc(t.nombre) + '</b>' + (t.fecha ? '<div class="small muted">Fecha de entrega: ' + esc(t.fecha) + '</div>' : '') + estadoEntrega(t) + '</div>' +
       '<div class="trab-e">' + (enRev ? '<span class="est est-cur">En revisión</span>' : chip(t.estado)) + botonesTrabajo(t) + '</div></div>';
   }
   function correlativo(lista, nombre) {
-    var act = lista.filter(function (x) { return x.estado !== 'Aprobado'; })[0], hechas = lista.filter(function (x) { return x.estado === 'Aprobado'; }).length;
+    var act = lista.filter(function (x) { return !hecho(x.estado); })[0], hechas = lista.filter(function (x) { return hecho(x.estado); }).length;
     var h = '<div class="card">';
     h += act ? filaTrabajo(act, '<div class="small muted">Nivel ' + act.nivel + ' de ' + lista.length + ' · ' + esc(act.rol) + '</div>') : '<div class="aviso ok">Aprobaste todas las ' + nombre + '.</div>';
     return h + '<div class="small muted" style="margin-top:8px">' + hechas + ' de ' + lista.length + ' aprobadas. Se habilitan de a una, en orden.</div></div>';
@@ -338,7 +339,7 @@
       var t = SEM_TONO[s.color] || ['#ddd', '#f5f5f5'];
       var c = '<div class="card sem-card" style="border-left:6px solid ' + t[0] + '"><div class="small muted">' + (s.cursado ? 'Cursado: ' + esc(s.cursado) : 'Todavía no lo cursaste') + '</div>' +
         s.modulos.map(function (m) {
-          var b = /^B/.test(m.cod), pend = b && m.estado !== 'Aprobado';
+          var b = /^B/.test(m.cod), pend = b && !hecho(m.estado);
           return '<div class="sem-mod"><div><b>' + esc(m.cod) + '.</b> ' + esc(m.nombre) +
             (pend ? '<div class="small muted">Puedes cursar este módulo a tu propio ritmo. <a href="#" data-ir-mod="' + esc(m.cod) + '">Ir al módulo</a></div>' : '') + '</div>' + chip(m.estado) + '</div>';
         }).join('') + '</div>';
@@ -431,7 +432,7 @@
         '<label class="small"><b>Archivos</b> (documentos y fotos, hasta 10 MB cada uno; los videos no se suben aquí)<input type="file" id="v-arch" multiple></label>' +
         '<label class="small"><b>Enlace del video de YouTube</b>' + (/^PS/.test(id) ? '' : ' (si corresponde)') + '<input type="url" id="v-video" placeholder="https://youtu.be/…"></label>' +
         '<button class="btn" id="v-enviar">Enviar entrega</button><div id="v-msg" class="small"></div></div>'
-        : '<div class="small muted" style="margin-top:12px">' + (t.estado === 'Aprobado' ? 'Este trabajo ya está aprobado.' : t.entrega && t.entrega.estado === 'Por revisar' ? 'Ya entregaste este trabajo; la dirección lo está revisando.' : 'La entrega de este trabajo se habilita cuando corresponda en tu recorrido.') + '</div>') +
+        : '<div class="small muted" style="margin-top:12px">' + (hecho(t.estado) ? 'Este trabajo ya está ' + (t.estado === 'Reconocido' ? 'reconocido.' : t.estado === 'No aplica' ? 'marcado como «No aplica».' : 'aprobado.') : t.entrega && t.entrega.estado === 'Por revisar' ? 'Ya entregaste este trabajo; la dirección lo está revisando.' : 'La entrega de este trabajo se habilita cuando corresponda en tu recorrido.') + '</div>') +
       '</div>';
     document.body.appendChild(v); document.body.classList.add('sin-scroll');
     if (soloEntrega) return;
