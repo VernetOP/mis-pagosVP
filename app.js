@@ -52,24 +52,29 @@
       $('reint').onclick = function () { $('vista').innerHTML = '<div class="vacio">Cargando…</div>'; cargar(); };
     });
   }
+  // supervisiones de una institución o de otra persona (p. ej., «Gambia»): se nombran por su cuenta
+  function etiqueta(r) {
+    var n = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); };
+    return r.sistema === 'SUP' && r.nombre && n(r.nombre) !== n(DATA.nombre) ? r.nombre : TITULO[r.sistema];
+  }
   function pintarTabs() {
     var t = $('tabs');
     if (DATA.roles.length < 2) { t.classList.add('oculto'); return; }
     t.classList.remove('oculto');
     t.innerHTML = DATA.roles.map(function (r, i) {
-      var et = TITULO[r.sistema];
+      var et = etiqueta(r);
       return '<button data-i="' + i + '" class="' + (i === ROL ? 'on' : '') + '">' + et + '</button>';
     }).join('');
     t.querySelectorAll('button').forEach(function (b) { b.onclick = function () { ROL = +b.getAttribute('data-i'); SEC = 'ses'; pintarTabs(); pintar(); window.scrollTo(0, 0); }; });
   }
   function pintar() {
     var r = DATA.roles[ROL];
-    $('titulo').textContent = TITULO[r.sistema];
+    $('titulo').textContent = etiqueta(r);
     var esEsa = r.sistema === 'ESA';
     $('logo').classList.toggle('oculto', !esEsa);
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
     $('vista').innerHTML = (COMO ? '<div class="aviso warn" style="margin-bottom:12px"><b>Vista de la dirección.</b> Así ve la app ' + esc(DATA.nombre) + '. Solo lectura: los botones no registran cambios.</div>' : '') +
-      (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 25</div>';
+      (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 28</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
@@ -717,7 +722,7 @@
   }
 
   function registrar(r, aceptarIncompleto) {
-    var o = { a: 'declarar', t: TOKEN, sistema: r.sistema, fecha: $('f-fecha').value, medio: $('f-medio').value, oper: $('f-oper').value.trim(),
+    var o = { a: 'declarar', t: TOKEN, sistema: r.sistema, codigo: r.codigo, fecha: $('f-fecha').value, medio: $('f-medio').value, oper: $('f-oper').value.trim(),
       titular: $('f-tit').value.trim(), comentario: $('f-com').value.trim(), comprobante: COMP[ROL] || null, aceptarIncompleto: aceptarIncompleto };
     if (!o.fecha) return aviso('Indica la fecha de la transferencia.', 'bad');
     if (o.fecha > hoyISO()) return aviso('La fecha de la transferencia no puede ser posterior a hoy.', 'bad');
