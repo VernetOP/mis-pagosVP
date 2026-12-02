@@ -74,7 +74,7 @@
     $('logo').classList.toggle('oculto', !esEsa);
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
     $('vista').innerHTML = (COMO ? '<div class="aviso warn" style="margin-bottom:12px"><b>Vista de la dirección.</b> Así ve la app ' + esc(DATA.nombre) + '. Solo lectura: los botones no registran cambios.</div>' : '') +
-      (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 28</div>';
+      (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 29</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
@@ -111,7 +111,7 @@
         '<div class="dia">' + esc(larga.charAt(0).toUpperCase() + larga.slice(1)) + '</div>' +
         '<div class="hora">' + esc(p.hora) + ' h <span style="font-weight:400;font-size:15px">(hora de Buenos Aires)</span></div>' +
         '<div class="dur">Duración: ' + (r.duracion || 50) + ' minutos</div>' +
-        '<div class="det">' + (p.valor === 0 ? 'Sin cargo' : pagada ? 'Ya está paga. ¡Gracias!' : 'Valor ' + esc(p.valorTxt) + ' · abonar antes del ' + esc(menosUnDia(p.fecha)) + ' (24 horas antes)' +
+        '<div class="det">' + (p.valor === 0 ? 'Sin cargo' : pagada ? 'Ya está paga. ¡Gracias!' : 'Valor ' + esc(p.valorTxt) + ' · abonar antes de la sesión' +
           (p.pagado > 0 ? ' · falta ' + esc(p.restaTxt) : '')) + (enRev ? ' · pago en revisión' : '') + '</div>' +
         '<div class="lugar">' + (r.direccion ? 'Si vienes presencial, te espero en ' + esc(r.direccion) + '.<br>' : '') +
         'Recuerda confirmar si nos conectamos por Meet o Zoom.</div>';
@@ -597,7 +597,7 @@
       return '';
     }
     if (Notification.permission === 'denied') return '<div class="aviso warn">Los recordatorios están bloqueados en este celular. Puedes habilitarlos en los ajustes de notificaciones del navegador o de la app.</div>';
-    return '<div class="card" id="avisos"><h2>Recordatorios</h2><div class="small muted">' + (r.sistema === 'ESA' ? 'Recibe un aviso el día 1 de cada mes y el último día del beneficio por pago puntual' : 'Recibe un aviso el día anterior a cada sesión') + ', aunque la app esté cerrada.</div>' +
+    return '<div class="card" id="avisos"><h2>Recordatorios</h2><div class="small muted">' + (r.sistema === 'ESA' ? 'Recibe un aviso el día 1 de cada mes y el último día del beneficio por pago puntual' : 'Recibe un aviso dos días antes de cada sesión') + ', aunque la app esté cerrada.</div>' +
       '<button class="btn" id="activar">Activar recordatorios</button><div id="avisos-msj"></div></div>';
   }
   function cargarScript(src) { return new Promise(function (ok, mal) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { mal(new Error('No se pudo cargar ' + src)); }; document.head.appendChild(s); }); }
