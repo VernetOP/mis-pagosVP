@@ -26,13 +26,45 @@
   function ddmm(iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); }
   function menosUnDia(iso) { var d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - 1); return ddmm(d.toISOString().slice(0, 10)); }
 
+  // Indicador de "procesando": aro de colores girando en el centro y cursor de espera mientras el servidor responde.
+  var ESPERA = (function () {
+    var n = 0, el = null, t = null;
+    function crear() {
+      if (el) return;
+      var st = document.createElement('style');
+      st.textContent = '#espera-vp{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(255,255,255,.35)}' +
+        '#espera-vp.on{display:flex}' +
+        '#espera-vp .aro{width:64px;height:64px;border-radius:50%;background:conic-gradient(#2e9d5b,#f28c28,#7b4bb7,#2e9d5b);' +
+        '-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px));mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px));' +
+        'animation:espera-giro .9s linear infinite}' +
+        '#espera-vp .txt{font:600 15px system-ui,sans-serif;color:#222;background:#fff;padding:5px 14px;border-radius:14px;box-shadow:0 1px 5px rgba(0,0,0,.18)}' +
+        '@keyframes espera-giro{to{transform:rotate(360deg)}}' +
+        'html.espera-vp,html.espera-vp *{cursor:wait!important}';
+      document.head.appendChild(st);
+      el = document.createElement('div'); el.id = 'espera-vp'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+      el.innerHTML = '<div class="aro"></div><div class="txt">Procesando…</div>';
+      document.body.appendChild(el);
+    }
+    return {
+      inicio: function () {
+        try { crear(); } catch (e) { return; }
+        n++; document.documentElement.classList.add('espera-vp');
+        clearTimeout(t); t = setTimeout(function () { if (n > 0) el.classList.add('on'); }, 150);
+      },
+      fin: function () {
+        n = Math.max(0, n - 1);
+        if (!n) { clearTimeout(t); if (el) el.classList.remove('on'); document.documentElement.classList.remove('espera-vp'); }
+      }
+    };
+  })();
+  function conEspera(pr) { ESPERA.inicio(); return pr.then(function (d) { ESPERA.fin(); return d; }, function (e) { ESPERA.fin(); throw e; }); }
   function llamar(params) {
-    return fetch(API + '?' + new URLSearchParams(params).toString(), { method: 'GET' }).then(function (r) { return r.json(); });
+    return conEspera(fetch(API + '?' + new URLSearchParams(params).toString(), { method: 'GET' }).then(function (r) { return r.json(); }));
   }
   function enviar(body) {
     if (COMO && !/^consigna(Pdf)?$/.test(body.a)) return Promise.resolve({ ok: false, error: 'Vista de la dirección: aquí no se registran cambios.' });
     if (COMO) body.k = COMO.k;
-    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+    return conEspera(fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }));
   }
 
   // ---------- carga
