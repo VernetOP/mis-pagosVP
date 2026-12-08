@@ -553,6 +553,9 @@
           (lb.disponible ? ' Puedes usarlo este mes si pagas hasta el ' + esc(c.limiteTxt) + ': elígelo al registrar el pago.' :
             (!lb.elegido && lb.quedan > 0 && c.estado !== 'PAGADO' ? ' Se usa avisando y pagando hasta el día ' + esc(String(c.limiteTxt).slice(0, 2)) + ' del mes.' : '')) + '</div>';
       }
+      var en = (r.encuentro || {})[c.mes];
+      if (en) h += '<div class="promo">' + (en.ya ? 'Este mes incluye el encuentro: ' + esc(en.beneficioTxt) + ' hasta el ' + esc(en.limiteTxt) + ' (' + esc(en.listaTxt) + ' después).' :
+        'Si asistes al encuentro de este mes, la cuota es ' + esc(en.beneficioTxt) + ' hasta el ' + esc(en.limiteTxt) + ' (' + esc(en.listaTxt) + ' después). Avísalo al registrar el pago.') + '</div>';
       h += '</div>';
     }
     h += '<div class="card"><h2>Meses en deuda</h2>';
@@ -568,9 +571,11 @@
     h += '<div class="card" id="form"><h2>Registrar un pago</h2>';
     if (!r.opciones.length) h += '<div class="vacio">No tienes cuotas pendientes de pago.</div>';
     else {
-      h += '<label for="f-mes">Mes que pagas</label><select id="f-mes">' + r.opciones.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select>' +
+      h += '<label for="f-mes">Qué pagas</label><select id="f-mes">' + r.opciones.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select>' +
         (c && c.libre && c.libre.disponible ? '<label class="small" id="f-libre-box" style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="f-libre" style="width:22px;height:22px;flex:none">' +
           '<span>Pagar ' + esc(c.mes) + ' con el valor Asociado Libre (' + esc(c.libre.valorTxt) + '). Te ' + (c.libre.quedan === 1 ? 'queda 1 vez' : 'quedan ' + c.libre.quedan + ' veces') + ' este año.</span></label>' : '') +
+        '<label class="small" id="f-enc-box" style="display:none;gap:10px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="f-enc" style="width:22px;height:22px;flex:none"><span id="f-enc-t"></span></label>' +
+        '<div id="f-otro-box" style="display:none"><label for="f-otro">¿Para qué es este pago?</label><input id="f-otro" maxlength="120" placeholder="Por ejemplo: taller de máscaras de marzo"></div>' +
         '<label for="f-monto">Monto (' + esc(mon) + ')</label><input id="f-monto" inputmode="decimal">' +
         '<div class="small muted" style="margin-top:6px">El valor se calcula con la fecha de la transferencia, no con la fecha en que registras el pago.</div>' + camposComunes(r);
     }
@@ -695,10 +700,14 @@
       var poner = function () {
         var esCur = lb && $('f-mes').value === r.mesActual.mes;
         if ($('f-libre-box')) { $('f-libre-box').style.display = esCur ? 'flex' : 'none'; if (!esCur) $('f-libre').checked = false; }
-        var v = esCur && $('f-libre').checked ? lb.sugerido : r.sugerido[$('f-mes').value];
+        var mes = $('f-mes').value, en = (r.encuentro || {})[mes], verEnc = !!(en && !en.ya);
+        $('f-enc-box').style.display = verEnc ? 'flex' : 'none'; if (!verEnc) $('f-enc').checked = false;
+        if (verEnc) $('f-enc-t').textContent = 'Este mes asisto al encuentro (cuota completa: ' + en.beneficioTxt + ' hasta el ' + en.limiteTxt + ', ' + en.listaTxt + ' después).';
+        $('f-otro-box').style.display = mes === 'Otro pago' ? 'block' : 'none';
+        var v = esCur && $('f-libre').checked ? lb.sugerido : (verEnc && $('f-enc').checked ? en.sugerido : r.sugerido[mes]);
         $('f-monto').value = v ? String(v).replace('.', ',') : '';
       };
-      $('f-mes').onchange = poner; if ($('f-libre')) $('f-libre').onchange = poner; poner();
+      $('f-mes').onchange = poner; if ($('f-libre')) $('f-libre').onchange = poner; $('f-enc').onchange = poner; poner();
     } else {
       var sumar = function () {
         var t = 0;
@@ -747,6 +756,8 @@
     if (r.sistema === 'ESA') {
       o.mes = $('f-mes').value; o.monto = num($('f-monto').value);
       if ($('f-libre') && $('f-libre').checked && r.mesActual && o.mes === r.mesActual.mes) o.valor = 'Libre';
+      if ($('f-enc').checked) o.encuentro = true;
+      if (o.mes === 'Otro pago') { o.concepto = $('f-otro').value.trim(); if (!o.concepto) return aviso('Escribe para qué es este pago.', 'bad'); }
       if (!(o.monto > 0)) return aviso('Indica el monto.', 'bad');
     } else {
       o.items = [];
