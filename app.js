@@ -106,7 +106,7 @@
     $('logo').classList.toggle('oculto', !esEsa);
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
     $('vista').innerHTML = (COMO ? '<div class="aviso warn" style="margin-bottom:12px"><b>Vista de la dirección.</b> Así ve la app ' + esc(DATA.nombre) + '. Solo lectura: los botones no registran cambios.</div>' : '') +
-      (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 29</div>';
+      mensajesHtml() + (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 33</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
@@ -622,9 +622,55 @@
       return '<div class="cuenta"><div style="min-width:0"><b>' + esc(d.medio || d.banco) + '</b>' + (d.moneda && !/^todas$/i.test(d.moneda) ? ' <span class="small muted">' + esc(d.moneda) + '</span>' : '') +
         (d.titular ? '<br><span class="small muted">Titular: ' + esc(d.titular) + '</span>' : '') + (d.banco && d.medio ? '<br><span class="small muted">' + esc(d.banco) + '</span>' : '') +
         (d.cuenta ? '<br><span class="num">' + esc(d.cuenta) + '</span>' : '') + (d.nota ? '<br><span class="small muted">' + esc(d.nota) + '</span>' : '') + '</div>' +
-        (d.cuenta ? '<button class="copiar" data-copiar="' + esc(d.cuenta) + '">Copiar</button>' : '') + '</div>';
+        ((d.aviso || d.enlace) ? '<br><a href="#" class="small" data-av-dato="' + i + '">Antes de pagar: ver aviso</a>' : '') + '</div>' +
+        (d.cuenta ? '<button class="copiar" data-copiar="' + esc(d.cuenta) + '"' + ((d.aviso || d.enlace) ? ' data-av-dato="' + i + '"' : '') + '>Copiar</button>' : '') + '</div>';
     }).join('') + '</div>';
   }
+  // ---------- aviso emergente de un medio de pago (texto y enlace de la planilla «Datos de pago»; p. ej., calculadora de PayPal)
+  function avisoEmergente(av) {
+    if (!av || (!av.texto && !av.enlace)) return;
+    if (!$('modal-vp-css')) {
+      var st = document.createElement('style'); st.id = 'modal-vp-css';
+      st.textContent = '.modal-vp{position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:18px}' +
+        '.modal-vp .modal-c{background:#fff;color:#222;border-radius:16px;max-width:420px;width:100%;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,.3)}' +
+        '.modal-vp h2{margin:0 0 10px;font-size:20px}.modal-vp .btn{display:block;text-align:center;text-decoration:none;margin-top:12px}';
+      document.head.appendChild(st);
+    }
+    var d = document.createElement('div'); d.className = 'modal-vp';
+    d.innerHTML = '<div class="modal-c" role="dialog" aria-modal="true" aria-label="Antes de pagar"><h2>Antes de pagar</h2>' +
+      (av.texto ? '<div class="terms">' + av.texto.split(/\n+/).map(function (p) { return '<p>' + enlazar(p) + '</p>'; }).join('') + '</div>' : '') +
+      (av.enlace ? '<a class="btn" href="' + esc(av.enlace) + '" target="_blank" rel="noopener">' + (/calculadora/i.test(av.enlace + ' ' + (av.texto || '')) ? 'Abrir la calculadora' : 'Abrir el enlace') + '</a>' : '') +
+      '<button class="btn sec" data-cerrar-modal>Entendido</button></div>';
+    d.addEventListener('click', function (e) { if (e.target === d || (e.target.closest && e.target.closest('[data-cerrar-modal]'))) d.remove(); });
+    document.body.appendChild(d);
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('[data-av-dato]'); if (!a || !DATA) return;
+    var d = (DATA.roles[ROL].datosPago || [])[+a.getAttribute('data-av-dato')];
+    if (a.tagName === 'A') e.preventDefault();
+    if (d) setTimeout(function () { avisoEmergente({ texto: d.aviso, enlace: d.enlace }); }, a.hasAttribute('data-copiar') ? 300 : 0);
+  });
+  document.addEventListener('change', function (e) {
+    if (!e.target || e.target.id !== 'f-medio' || !DATA) return;
+    var av = (DATA.roles[ROL].avisosMedio || {})[e.target.value]; if (av) avisoEmergente(av);
+  });
+  // ---------- mensajes del Lic. Vernet (enviados desde VernetO Gestión)
+  function msjOcultos() { try { return JSON.parse(localStorage.getItem('mp_msj_ocultos_' + TOKEN) || '[]'); } catch (e) { return []; } }
+  function mensajesHtml() {
+    var oc = msjOcultos(), l = (DATA.mensajes || []).filter(function (m) { return oc.indexOf(m.id) < 0; });
+    return l.map(function (a) {
+      return '<div class="card aviso-c" style="border-left:5px solid var(--accent, #2e9d5b)"><div class="small muted">Mensaje del Lic. Vernet · ' + esc(a.fechaTxt) + '</div><h3>' + esc(a.titulo) + '</h3>' +
+        (a.imagen ? '<img src="' + esc(a.imagen) + '" alt="" loading="lazy" onerror="this.remove()">' : '') +
+        (a.texto ? '<div class="terms">' + a.texto.split(/\n+/).map(function (p) { return '<p>' + enlazar(p) + '</p>'; }).join('') + '</div>' : '') +
+        '<button class="btn sec" style="margin-top:8px" data-ocultar-msj="' + esc(a.id) + '">Leído, ocultar</button></div>';
+    }).join('');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-ocultar-msj]'); if (!b) return;
+    var oc = msjOcultos(); oc.push(b.getAttribute('data-ocultar-msj'));
+    try { localStorage.setItem('mp_msj_ocultos_' + TOKEN, JSON.stringify(oc.slice(-200))); } catch (x) { }
+    var c = b.closest('.card'); if (c) c.remove();
+  });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-copiar]'); if (!b) return;
     var t = b.getAttribute('data-copiar');
