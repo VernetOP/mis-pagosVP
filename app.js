@@ -101,12 +101,13 @@
   }
   function pintar() {
     var r = DATA.roles[ROL];
+    REDUCIDO = !!r.reducido;
     $('titulo').textContent = etiqueta(r);
     var esEsa = r.sistema === 'ESA';
     $('logo').classList.toggle('oculto', !esEsa);
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
     $('vista').innerHTML = (COMO ? '<div class="aviso warn" style="margin-bottom:12px"><b>Vista de la dirección.</b> Así ve la app ' + esc(DATA.nombre) + '. Solo lectura: los botones no registran cambios.</div>' : '') +
-      mensajesHtml() + (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 33</div>';
+      mensajesHtml() + (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 34</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
@@ -135,7 +136,8 @@
       }).join('') + '<div class="dl tot"><span>Total adeudado</span><span>' + esc(fmt(totDeuda, mon)) + '</span></div>' +
         '<button class="btn-deuda" id="ir-pagar">Ir a pagar</button></div>';
     }
-    if (!proximas.length) h += '<div class="prox"><h2>Tu próxima ' + palabra + '</h2><div class="hora">Todavía no hay una próxima ' + palabra + ' confirmada.</div></div>';
+    if (r.reducido) h += '<div class="aviso warn"><b>' + (sup ? 'Tus supervisiones están' : 'Tu proceso está') + ' en pausa.</b> Aquí puedes ver tu estado de cuenta y los mensajes del Lic. Vernet. Cuando quieras retomar, escríbele.</div>';
+    else if (!proximas.length) h += '<div class="prox"><h2>Tu próxima ' + palabra + '</h2><div class="hora">Todavía no hay una próxima ' + palabra + ' confirmada.</div></div>';
     proximas.forEach(function (p, i) {
       var larga = p.larga || r.proximaLarga || '';
       var pagada = p.resta <= 0.005 || p.valor === 0, enRev = !pagada && p.disponible <= 0.005;
@@ -236,6 +238,7 @@
     var deAmb = function (x) { return !dos || !x.ambito || x.ambito === 'ambos' || x.ambito === AMB; };
     var cn = { curso: (cn0.curso || []).filter(deAmb), cronograma: (cn0.cronograma || []).filter(deAmb), avisos: cn0.avisos || [] };
     var mods = cn0.modulos || [], verMod = mods.length && (AMB === 'basica' || !amb.basica);
+    if (r.reducido && !r.equipo) return vistaEsaReducida(r);
     if (!tiene) return r.equipo ? '<div class="card"><div class="vacio">Todavía no hay contenidos asignados a tu acceso.</div></div>' : pagosEsa(r, true);
     var avisos = cn.avisos || [], leidos = avisosLeidos(), nuevos = avisos.filter(function (a) { return leidos.indexOf(a.id) < 0; }).length;
     if (!PRIMERA_ESA) { PRIMERA_ESA = true; if (nuevos) SEC = 'avi'; }
@@ -267,6 +270,29 @@
     if (!r.equipo) h += '<div class="panel p-pag' + (SEC === 'pag' ? '' : ' oculto') + '" id="p-pag">' + pagosEsa(r, false) + '</div>';
     return h;
   }
+  // ---------- ESA.VP en modo reducido («No activo»): estado de cuenta, avance y avisos generales; sin clases, cronogramas, bibliotecas ni entregas
+  function vistaEsaReducida(r) {
+    var cn0 = r.contenidos || {}, ac = cn0.academico, avisos = cn0.avisos || [], leidos = avisosLeidos();
+    var nuevos = avisos.filter(function (a) { return leidos.indexOf(a.id) < 0; }).length;
+    if (!PRIMERA_ESA) { PRIMERA_ESA = true; if (nuevos) SEC = 'avi'; }
+    if (['mod', 'pag', 'avi'].indexOf(SEC) < 0 || (SEC === 'mod' && !ac) || (SEC === 'avi' && !avisos.length)) SEC = ac ? 'mod' : 'pag';
+    var deuda = r.deudas.length || r.matricula > 0 || r.saldoAnterior > 0;
+    var h = '<div class="aviso warn"><b>Tu participación en la Escuela está en pausa (no activo).</b> Aquí puedes ver tu estado de cuenta' + (ac ? ', tu avance' : '') +
+      ' y los mensajes de la escuela. Para avanzar con tu formación debes estar activo: escríbele al Lic. Vernet para retomar.</div>';
+    if (avisos.length) h += '<button data-s="avi" class="btn-avisos' + (SEC === 'avi' ? ' on' : '') + '">Avisos' +
+      (nuevos ? ' <span class="nuevos" id="avi-n">' + nuevos + (nuevos > 1 ? ' nuevos' : ' nuevo') + '</span>' : '') + '</button>';
+    h += '<div class="secs">' + (ac ? '<button data-s="mod" class="s-mod' + (SEC === 'mod' ? ' on' : '') + '">Módulos</button>' : '') +
+      '<button data-s="pag" class="s-pag' + (SEC === 'pag' ? ' on' : '') + '">Pagos' + (deuda ? ' <span class="punto"></span>' : '') + '</button></div>';
+    if (ac) h += '<div class="panel p-mod' + (SEC === 'mod' ? '' : ' oculto') + '" id="p-mod">' + panelModulos([], ac) + '</div>';
+    if (avisos.length) h += '<div class="panel p-avi' + (SEC === 'avi' ? '' : ' oculto') + '" id="p-avi">' + avisos.map(function (a) {
+      return '<div class="card aviso-c">' + '<div class="small muted">' + esc(a.fechaTxt) + '</div><h3>' + esc(a.titulo) + '</h3>' +
+        (a.imagen ? '<img src="' + esc(a.imagen) + '" alt="" loading="lazy" onerror="this.remove()">' : '') +
+        (a.texto ? '<div class="terms">' + a.texto.split(/\n+/).map(function (p) { return '<p>' + enlazar(p) + '</p>'; }).join('') + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+    if (SEC === 'avi') marcarLeidos(avisos);
+    h += '<div class="panel p-pag' + (SEC === 'pag' ? '' : ' oculto') + '" id="p-pag">' + pagosEsa(r, true) + '</div>';
+    return h;
+  }
   var LEGAJO_TXT = 'Aquí tienes la carpeta de tu legajo, donde encontrarás todos los trabajos y documentos que se generen a lo largo de tu formación.';
   function legajo(ac) {
     if (!ac) return '';
@@ -288,7 +314,7 @@
     if (ac && /^trabajos/i.test(c.titulo || '')) h += legajo(ac);
     return h + '</div>';
   }
-  var PRIMERA_ESA = false, AMB = 'basica';
+  var PRIMERA_ESA = false, AMB = 'basica', REDUCIDO = false;
   try { AMB = localStorage.getItem('mp_amb') || 'basica'; } catch (e) { }
   function avisosLeidos() { try { return JSON.parse(localStorage.getItem('mp_leidos_' + TOKEN) || '[]'); } catch (e) { return []; } }
   function marcarLeidos(avisos) {
@@ -346,7 +372,7 @@
     return '';
   }
   function botonesTrabajo(t) {
-    var h = '';
+    var h = ''; if (REDUCIDO) return h;
     if (CONSIGNAS.indexOf(t.id) >= 0) h += '<button class="btn-ent btn-cons" data-consigna="' + esc(t.id) + '">Leer consigna</button>';
     if (t.puedeSubir) h += '<button class="btn-ent" data-entregar="' + esc(t.id) + '">Entregar</button>';
     return h;
@@ -368,7 +394,7 @@
     var h = caja('pensum', 'Pensum ESA.VP 2026', 'background:#2F4F4F;color:#fff', '<div class="card"><a href="pensum.jpg" target="_blank" rel="noopener"><img class="pensum" src="pensum.jpg" alt="Pensum ESA.VP 2026: ejes teóricos y ejes de formación"></a>' +
       '<div class="small muted" style="margin-top:4px">Toca la imagen para verla completa.</div></div>');
     mods.forEach(function (m) { if (!m.modulo) h += recuadro(m); });
-    h += '<div class="card sec-tit" id="mod-asinc"><h2>Módulos asincrónicos</h2><div class="small">Los módulos del Eje B (Aplicaciones) no siguen el cronograma de clases: los cursas a tu propio ritmo, en cualquier momento de tu formación.</div></div>';
+    if (mods.length) h += '<div class="card sec-tit" id="mod-asinc"><h2>Módulos asincrónicos</h2><div class="small">Los módulos del Eje B (Aplicaciones) no siguen el cronograma de clases: los cursas a tu propio ritmo, en cualquier momento de tu formación.</div></div>';
     mods.forEach(function (m) { if (m.modulo) h += modulo(m); });
     if (!ac) return h;
     h += '<div class="card sec-tit"><h2>Ejes de formación</h2><div class="small">A continuación puedes seguir el avance de cada uno de los semestres que cursarás a lo largo de tu formación: los módulos de cada color y su estado.</div></div>';
@@ -376,13 +402,14 @@
       var t = SEM_TONO[s.color] || ['#ddd', '#f5f5f5'];
       var c = '<div class="card sem-card" style="border-left:6px solid ' + t[0] + '"><div class="small muted">' + (s.cursado ? 'Cursado: ' + esc(s.cursado) : 'Todavía no lo cursaste') + '</div>' +
         s.modulos.map(function (m) {
-          var b = /^B/.test(m.cod), pend = b && !hecho(m.estado);
+          var b = /^B/.test(m.cod), pend = b && !hecho(m.estado) && !REDUCIDO;
           return '<div class="sem-mod"><div><b>' + esc(m.cod) + '.</b> ' + esc(m.nombre) +
             (pend ? '<div class="small muted">Puedes cursar este módulo a tu propio ritmo. <a href="#" data-ir-mod="' + esc(m.cod) + '">Ir al módulo</a></div>' : '') + '</div>' + chip(m.estado) + '</div>';
         }).join('') + '</div>';
       h += caja('sem-' + s.color, 'Semestre ' + s.color, 'background:' + t[0], c);
     });
-    h += '<div class="card sec-tit" id="mod-trabajos"><h2>Trabajos y entregas</h2><div class="small">En estos cuatro apartados están los trabajos escritos de cada semestre, las prácticas supervisadas, la acreditación de cada rol y la tesis con las pasantías. ' +
+    if (REDUCIDO) h += '<div class="card sec-tit" id="mod-trabajos"><h2>Trabajos y entregas</h2><div class="aviso warn" style="margin:6px 0 0">Las consignas, las entregas y los módulos asincrónicos están desactivados. Para avanzar con tu formación debes estar activo en la Escuela.</div></div>';
+    else h += '<div class="card sec-tit" id="mod-trabajos"><h2>Trabajos y entregas</h2><div class="small">En estos cuatro apartados están los trabajos escritos de cada semestre, las prácticas supervisadas, la acreditación de cada rol y la tesis con las pasantías. ' +
       'En cada uno puedes leer y descargar la consigna, hacer tu entrega y seguir su revisión: en revisión, aprobado o para rehacer. Revisar tu avance y hacer tus entregas a tiempo es tu responsabilidad; así vas completando tu formación.</div></div>';
     h += caja('trab', 'Trabajos escritos', 'background:#cfd8d6', '<div class="card">' + ac.trabajos.map(function (x) {
       return filaTrabajo(x, '<span class="punto-sem" style="background:' + (SEM_TONO[x.color] || ['#ccc'])[0] + '"></span><span class="small muted">' + esc(x.color) + ' · </span>');
@@ -616,14 +643,25 @@
   }
 
   // ---------- datos para pagar
+  function etiquetaMedio(d) {   // igual que en el servidor: «Pago · PayPal» se muestra como «PayPal»
+    var c = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); };
+    var m = String(d.medio || '').trim(), b = String(d.banco || '').trim();
+    if (/^(transferencia|pago|deposito)$/.test(c(m))) return c(m) === 'transferencia' && b ? 'Transferencia ' + b : (b || m);
+    return b && c(b) !== c(m) && c(m).indexOf(c(b)) < 0 ? m + ' (' + b + ')' : (m || b);
+  }
+  // Datos para pagar: una fila por medio; al tocarla se abren sus datos con el botón Copiar
   function datosPago(r) {
     if (!r.datosPago || !r.datosPago.length) return '';
-    return '<div class="card"><h2>Datos para pagar</h2>' + r.datosPago.map(function (d, i) {
-      return '<div class="cuenta"><div style="min-width:0"><b>' + esc(d.medio || d.banco) + '</b>' + (d.moneda && !/^todas$/i.test(d.moneda) ? ' <span class="small muted">' + esc(d.moneda) + '</span>' : '') +
-        (d.titular ? '<br><span class="small muted">Titular: ' + esc(d.titular) + '</span>' : '') + (d.banco && d.medio ? '<br><span class="small muted">' + esc(d.banco) + '</span>' : '') +
-        (d.cuenta ? '<br><span class="num">' + esc(d.cuenta) + '</span>' : '') + (d.nota ? '<br><span class="small muted">' + esc(d.nota) + '</span>' : '') + '</div>' +
-        ((d.aviso || d.enlace) ? '<br><a href="#" class="small" data-av-dato="' + i + '">Antes de pagar: ver aviso</a>' : '') + '</div>' +
-        (d.cuenta ? '<button class="copiar" data-copiar="' + esc(d.cuenta) + '"' + ((d.aviso || d.enlace) ? ' data-av-dato="' + i + '"' : '') + '>Copiar</button>' : '') + '</div>';
+    return '<div class="card"><h2>Datos para pagar</h2><div class="small muted" style="margin:-4px 0 6px">Toca un medio para ver sus datos y copiarlos.</div>' + r.datosPago.map(function (d, i) {
+      var et = etiquetaMedio(d), av = d.aviso || d.enlace;
+      return '<details class="dp"><summary><span class="dp-n"><b>' + esc(et) + '</b>' + (d.moneda && !/^todas$/i.test(d.moneda) ? ' <span class="small muted">' + esc(d.moneda) + '</span>' : '') + '</span>' +
+        '<span class="dp-v small">Ver datos</span></summary><div class="dp-c">' +
+        (d.titular ? '<div class="small muted">Titular: ' + esc(d.titular) + '</div>' : '') +
+        (d.banco && et.indexOf(d.banco) < 0 ? '<div class="small muted">' + esc(d.banco) + '</div>' : '') +
+        (d.cuenta ? '<div class="dp-cta"><span class="num">' + esc(d.cuenta) + '</span><button class="copiar" data-copiar="' + esc(d.cuenta) + '"' + (av ? ' data-av-dato="' + i + '"' : '') + '>Copiar</button></div>' : '') +
+        (d.nota ? '<div class="small muted">' + esc(d.nota) + '</div>' : '') +
+        (av ? '<a href="#" class="small" data-av-dato="' + i + '">Antes de pagar: ver aviso</a>' : '') +
+        '</div></details>';
     }).join('') + '</div>';
   }
   // ---------- aviso emergente de un medio de pago (texto y enlace de la planilla «Datos de pago»; p. ej., calculadora de PayPal)

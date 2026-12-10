@@ -186,6 +186,11 @@
   .cuenta:first-of-type{border-top:0}
   .cuenta .num{font-family:ui-monospace,Consolas,monospace;font-size:15px;word-break:break-all}
   .copiar{background:var(--grey);color:var(--ink);padding:8px 12px;font-size:14px;flex:none}
+  details.dp{border-top:1px solid #eee}details.dp:first-of-type{border-top:0}
+  details.dp summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 2px;cursor:pointer}
+  details.dp summary::-webkit-details-marker{display:none}
+  .dp-v{color:var(--accent,#2e7d5b);white-space:nowrap}.dp-v::after{content:' \25BE'}details.dp[open] .dp-v::after{content:' \25B4'}
+  .dp-c{padding:0 2px 12px}.dp-cta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;min-width:0}.dp-cta .num{overflow-wrap:anywhere}
   #instalar{position:sticky;bottom:10px;margin:0 auto;display:block;max-width:612px;width:calc(100% - 28px);box-shadow:0 6px 20px rgba(0,0,0,.15)}
 </style>
 </head>
@@ -204,7 +209,7 @@
 <button id="instalar" class="btn oculto">Instalar app</button>
 <footer>Los pagos que registras quedan pendientes hasta que el Lic. Vernet los confirma.</footer>
 <script src="config.js?v=26"></script>
-<script src="app.js?v=33"></script>
+<script src="app.js?v=34"></script>
 <a class="wa" id="wa" href="https://wa.me/5491167499410?text=Hola%20Oswaldo%2C%20te%20escribo%20por%3A%20" target="_blank" rel="noopener" aria-label="Escribir a Oswaldo por WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg>WhatsApp</a>
 </body>
 </html>
