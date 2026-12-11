@@ -107,7 +107,7 @@
     $('logo').classList.toggle('oculto', !esEsa);
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
     $('vista').innerHTML = (COMO ? '<div class="aviso warn" style="margin-bottom:12px"><b>Vista de la dirección.</b> Así ve la app ' + esc(DATA.nombre) + '. Solo lectura: los botones no registran cambios.</div>' : '') +
-      mensajesHtml() + (r.sistema === 'ESA' ? vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 34</div>';
+      mensajesHtml() + (r.sistema === 'ESA' ? carpetaAsocHtml(r) + vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 35</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
@@ -269,6 +269,12 @@
     if (SEC === 'avi') marcarLeidos(avisos);
     if (!r.equipo) h += '<div class="panel p-pag' + (SEC === 'pag' ? '' : ' oculto') + '" id="p-pag">' + pagosEsa(r, false) + '</div>';
     return h;
+  }
+  // ---------- carpeta «Asociado» del legajo (certificados del Avanzado y credenciales)
+  function carpetaAsocHtml(r) {
+    var u = r.contenidos && r.contenidos.carpetaAsociado; if (!u || r.equipo) return '';
+    return '<div class="card"><h2>Mi carpeta de Asociado</h2><div class="small">Aquí encontrarás tus certificados del Entrenamiento Avanzado y tus credenciales.</div>' +
+      '<a class="btn" style="margin-top:8px" href="' + esc(u) + '" target="_blank" rel="noopener">Abrir mi carpeta</a></div>';
   }
   // ---------- ESA.VP en modo reducido («No activo»): estado de cuenta, avance y avisos generales; sin clases, cronogramas, bibliotecas ni entregas
   function vistaEsaReducida(r) {
