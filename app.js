@@ -61,7 +61,9 @@
   function llamar(params) {
     return conEspera(fetch(API + '?' + new URLSearchParams(params).toString(), { method: 'GET' }).then(function (r) { return r.json(); }));
   }
+  var ACTUALIZANDO = false;   // se muestran los datos guardados de la última visita mientras llegan los nuevos
   function enviar(body) {
+    if (ACTUALIZANDO && !/^consigna(Pdf)?$/.test(body.a)) return Promise.resolve({ ok: false, error: 'Espera unos segundos: estamos actualizando tus datos.' });
     if (COMO && !/^consigna(Pdf)?$/.test(body.a)) return Promise.resolve({ ok: false, error: 'Vista de la dirección: aquí no se registran cambios.' });
     if (COMO) body.k = COMO.k;
     return conEspera(fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }));
@@ -73,16 +75,48 @@
       $('vista').innerHTML = '<div class="card"><h2>Enlace personal</h2><p>Para ver tu cuenta, abre el enlace personal que te envió el Lic. Vernet por WhatsApp. Después de abrirlo una vez, puedes instalar la app y entrar directamente.</p></div>';
       return;
     }
-    llamar(COMO ? { a: 'estadoComo', k: COMO.k, cod: COMO.c } : { a: 'estado', t: TOKEN }).then(function (d) {
-      if (!d.ok) throw new Error(d.error);
+    var mostrar = function (d) {
       d.roles.sort(function (a, b) { return ORDEN[a.sistema] - ORDEN[b.sistema]; });
       DATA = d; $('saludo').textContent = 'Hola, ' + d.nombre.split(' ')[0];
       if (ROL >= d.roles.length) ROL = 0;
       pintarTabs(); pintar();
+    };
+    var clave = 'mp_ultimo_' + TOKEN, previo = null;
+    if (!COMO) try { previo = JSON.parse(localStorage.getItem(clave) || 'null'); } catch (e) { previo = null; }
+    var pedido = COMO ? { a: 'estadoComo', k: COMO.k, cod: COMO.c } : { a: 'estado', t: TOKEN };
+    if (previo && previo.ok) {   // se ve al instante lo de la última visita; arriba, un aro indica que se está actualizando
+      ACTUALIZANDO = true; mostrar(previo); avisoActualizando(true);
+      fetch(API + '?' + new URLSearchParams(pedido).toString()).then(function (r) { return r.json(); }).then(function (d) {
+        ACTUALIZANDO = false; avisoActualizando(false);
+        if (!d.ok) throw new Error(d.error);
+        try { localStorage.setItem(clave, JSON.stringify(d)); } catch (e) { }
+        mostrar(d);
+      }).catch(function (e) {
+        ACTUALIZANDO = false; avisoActualizando(false);
+        try { localStorage.removeItem(clave); } catch (x) { }
+        $('vista').innerHTML = '<div class="aviso bad">' + esc(e.message || e) + '</div><button class="btn sec" id="reint">Reintentar</button>';
+        $('reint').onclick = function () { $('vista').innerHTML = '<div class="vacio">Cargando…</div>'; cargar(); };
+      });
+      return;
+    }
+    llamar(pedido).then(function (d) {
+      if (!d.ok) throw new Error(d.error);
+      if (!COMO) try { localStorage.setItem(clave, JSON.stringify(d)); } catch (e) { }
+      mostrar(d);
     }).catch(function (e) {
       $('vista').innerHTML = '<div class="aviso bad">' + esc(e.message || e) + '</div><button class="btn sec" id="reint">Reintentar</button>';
       $('reint').onclick = function () { $('vista').innerHTML = '<div class="vacio">Cargando…</div>'; cargar(); };
     });
+  }
+  function avisoActualizando(on) {
+    var el = $('actualizando-vp');
+    if (!on) { if (el) el.remove(); document.documentElement.classList.remove('espera-vp'); return; }
+    if (el) return;
+    el = document.createElement('div'); el.id = 'actualizando-vp'; el.setAttribute('role', 'status');
+    el.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:8px;background:#fff;padding:6px 14px;border-radius:18px;box-shadow:0 1px 6px rgba(0,0,0,.2);font:600 14px system-ui,sans-serif;color:#222';
+    el.innerHTML = '<span style="width:20px;height:20px;border-radius:50%;background:conic-gradient(#2e9d5b,#f28c28,#7b4bb7,#2e9d5b);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));animation:espera-giro .9s linear infinite"></span>Actualizando…';
+    if (!document.getElementById('kf-giro-vp')) { var st = document.createElement('style'); st.id = 'kf-giro-vp'; st.textContent = '@keyframes espera-giro{to{transform:rotate(360deg)}}'; document.head.appendChild(st); }
+    document.body.appendChild(el); document.documentElement.classList.add('espera-vp');
   }
   // supervisiones de una institución o de otra persona (p. ej., «Gambia»): se nombran por su cuenta
   function etiqueta(r) {
@@ -108,7 +142,7 @@
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
     $('vista').innerHTML = (COMO ? '<div class="aviso warn" style="margin-bottom:12px"><b>Vista de la dirección.</b> Así ve la app ' + esc(DATA.nombre) + '. Solo lectura: los botones no registran cambios.</div>' : '') +
       (DATA.equipo && !COMO ? '<a class="btn" href="' + esc(DATA.equipo) + '" target="_blank" rel="noopener" style="display:block;text-align:center;background:#FF7F50;border-color:#FF7F50;color:#fff;margin-bottom:12px">VernetO Académico</a>' : '') +
-      mensajesHtml() + (r.sistema === 'ESA' ? carpetaAsocHtml(r) + vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 36</div>';
+      mensajesHtml() + (r.sistema === 'ESA' ? carpetaAsocHtml(r) + vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 37</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
@@ -918,7 +952,7 @@
   }
   function cargarTrasRegistro(msg) {
     llamar({ a: 'estado', t: TOKEN }).then(function (d) {
-      if (d.ok) { DATA = d; pintar(); }
+      if (d.ok) { DATA = d; pintar(); try { localStorage.setItem('mp_ultimo_' + TOKEN, JSON.stringify(d)); } catch (e) { } }
       var v = $('vista'); v.insertAdjacentHTML('afterbegin', '<div class="aviso ok"><b>Listo.</b> ' + esc(msg) + '</div>'); window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
