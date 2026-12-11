@@ -107,7 +107,8 @@
     $('logo').classList.toggle('oculto', !esEsa);
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
     $('vista').innerHTML = (COMO ? '<div class="aviso warn" style="margin-bottom:12px"><b>Vista de la dirección.</b> Así ve la app ' + esc(DATA.nombre) + '. Solo lectura: los botones no registran cambios.</div>' : '') +
-      mensajesHtml() + (r.sistema === 'ESA' ? carpetaAsocHtml(r) + vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 35</div>';
+      (DATA.equipo && !COMO ? '<a class="btn" href="' + esc(DATA.equipo) + '" target="_blank" rel="noopener" style="display:block;text-align:center;background:#FF7F50;border-color:#FF7F50;color:#fff;margin-bottom:12px">VernetO Académico</a>' : '') +
+      mensajesHtml() + (r.sistema === 'ESA' ? carpetaAsocHtml(r) + vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 36</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
