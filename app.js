@@ -142,7 +142,7 @@
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
     $('vista').innerHTML = (COMO ? '<div class="aviso warn" style="margin-bottom:12px"><b>Vista de la dirección.</b> Así ve la app ' + esc(DATA.nombre) + '. Solo lectura: los botones no registran cambios.</div>' : '') +
       (DATA.equipo && !COMO ? '<a class="btn" href="' + esc(DATA.equipo) + '" target="_blank" rel="noopener" style="display:block;text-align:center;background:#FF7F50;border-color:#FF7F50;color:#fff;margin-bottom:12px">VernetO Académico</a>' : '') +
-      mensajesHtml() + (r.sistema === 'ESA' ? carpetaAsocHtml(r) + vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 37</div>';
+      mensajesHtml() + (r.sistema === 'ESA' ? carpetaAsocHtml(r) + vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 38</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
@@ -271,7 +271,8 @@
     var amb = cn0.ambitos || {}, lista = ['basica', 'avanzado'].filter(function (k) { return amb[k]; }), dos = lista.length > 1;
     if (lista.indexOf(AMB) < 0) AMB = lista[0] || 'basica';
     var deAmb = function (x) { return !dos || !x.ambito || x.ambito === 'ambos' || x.ambito === AMB; };
-    var cn = { curso: (cn0.curso || []).filter(deAmb), cronograma: (cn0.cronograma || []).filter(deAmb), avisos: cn0.avisos || [] };
+    var sinRecuadro = function (x) { return !/^\s*trabajos (pendientes|y entregas)\b/i.test(x.titulo || ''); };   // estos dos recuadros ya no van en «Curso»
+    var cn = { curso: (cn0.curso || []).filter(deAmb).filter(sinRecuadro), cronograma: (cn0.cronograma || []).filter(deAmb), avisos: cn0.avisos || [] };
     var mods = cn0.modulos || [], verMod = mods.length && (AMB === 'basica' || !amb.basica);
     if (r.reducido && !r.equipo) return vistaEsaReducida(r);
     if (!tiene) return r.equipo ? '<div class="card"><div class="vacio">Todavía no hay contenidos asignados a tu acceso.</div></div>' : pagosEsa(r, true);
@@ -290,7 +291,7 @@
       (verMod ? '<button data-s="mod" class="s-mod' + (SEC === 'mod' ? ' on' : '') + '">Módulos</button>' : '') +
       '<button data-s="cro" class="s-cro' + (SEC === 'cro' ? ' on' : '') + '" style="--cc:' + colSem[0] + ';--cc-s:' + colSem[1] + ';--cc-t:' + colSem[2] + '">Semestre</button>' +
       (r.equipo ? '' : '<button data-s="pag" class="s-pag' + (SEC === 'pag' ? ' on' : '') + '">Pagos' + (deuda ? ' <span class="punto"></span>' : '') + '</button>') + '</div>';
-    h += '<div class="panel p-ses' + (SEC === 'cur' ? '' : ' oculto') + '" id="p-cur">' +
+    h += '<div class="panel p-ses' + (SEC === 'cur' ? '' : ' oculto') + '" id="p-cur">' + estatusHtml(r) +
       (cn.curso.length ? cn.curso.map(function (c) { return recuadro(c, AMB === 'basica' ? cn0.academico : null); }).join('') : '<div class="card"><div class="vacio">Pronto encontrarás aquí la información de tu curso.</div></div>') +
       tarjetaAvisos(r) + '</div>';
     if (verMod) h += '<div class="panel p-mod' + (SEC === 'mod' ? '' : ' oculto') + '" id="p-mod">' + panelModulos(mods, cn0.academico) + '</div>';
@@ -304,6 +305,15 @@
     if (SEC === 'avi') marcarLeidos(avisos);
     if (!r.equipo) h += '<div class="panel p-pag' + (SEC === 'pag' ? '' : ' oculto') + '" id="p-pag">' + pagosEsa(r, false) + '</div>';
     return h;
+  }
+  // ---------- encabezado de la pestaña «Curso»: condición en la Escuela, colaboración en el equipo y grupos con acceso
+  function estatusHtml(r) {
+    var e = r.estatus || {}; if (!e.tipo && !e.rol && !(e.grupos || []).length) return '';
+    var h = '<div class="card" style="border-left:6px solid #7b4bb7"><h2>Tu estatus en la Escuela</h2>';
+    if (e.tipo) h += '<div>Eres integrante de la Escuela en condición de <b>' + esc(e.tipo) + '</b>' + (e.condicion ? ', actualmente <b>' + esc(e.condicion) + '</b>' : '') + '.</div>';
+    if (e.rol) h += '<div style="margin-top:6px">Colaboras como <b>' + esc(e.rol) + '</b>.</div>';
+    if ((e.grupos || []).length) h += '<div style="margin-top:6px">Tienes acceso a: ' + e.grupos.map(function (g) { return '<span style="display:inline-block;margin:3px 4px 0 0;padding:2px 10px;border-radius:12px;background:#efe8fa;color:#4b2a85;font-size:.9em">' + esc(g) + '</span>'; }).join('') + '</div>';
+    return h + '</div>';
   }
   // ---------- carpeta «Asociado» del legajo (certificados del Avanzado y credenciales)
   function carpetaAsocHtml(r) {
