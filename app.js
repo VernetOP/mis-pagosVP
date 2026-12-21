@@ -142,7 +142,7 @@
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
     $('vista').innerHTML = (COMO ? '<div class="aviso warn" style="margin-bottom:12px"><b>Vista de la dirección.</b> Así ve la app ' + esc(DATA.nombre) + '. Solo lectura: los botones no registran cambios.</div>' : '') +
       (DATA.equipo && !COMO ? '<a class="btn" href="' + esc(DATA.equipo) + '" target="_blank" rel="noopener" style="display:block;text-align:center;background:#FF7F50;border-color:#FF7F50;color:#fff;margin-bottom:12px">VernetO Académico</a>' : '') +
-      mensajesHtml() + (r.sistema === 'ESA' ? carpetaAsocHtml(r) + vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 38</div>';
+      mensajesHtml() + (r.sistema === 'ESA' ? carpetaAsocHtml(r) + vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 39</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
@@ -272,8 +272,9 @@
     if (lista.indexOf(AMB) < 0) AMB = lista[0] || 'basica';
     var deAmb = function (x) { return !dos || !x.ambito || x.ambito === 'ambos' || x.ambito === AMB; };
     var sinRecuadro = function (x) { return !/^\s*trabajos (pendientes|y entregas)\b/i.test(x.titulo || ''); };   // estos dos recuadros ya no van en «Curso»
-    var cn = { curso: (cn0.curso || []).filter(deAmb).filter(sinRecuadro), cronograma: (cn0.cronograma || []).filter(deAmb), avisos: cn0.avisos || [] };
-    var mods = cn0.modulos || [], verMod = mods.length && (AMB === 'basica' || !amb.basica);
+    var unico = function () { var vistos = {}; return function (x) { var k = [x.titulo, x.texto, x.boton, x.enlace, x.copiar].join('|'); if (vistos[k]) return false; vistos[k] = 1; return true; }; };   // un recuadro idéntico se muestra una sola vez
+    var cn = { curso: (cn0.curso || []).filter(deAmb).filter(sinRecuadro).filter(unico()), cronograma: (cn0.cronograma || []).filter(deAmb).filter(unico()), avisos: cn0.avisos || [] };
+    var mods = (cn0.modulos || []).filter(unico()), verMod = mods.length && (AMB === 'basica' || !amb.basica);
     if (r.reducido && !r.equipo) return vistaEsaReducida(r);
     if (!tiene) return r.equipo ? '<div class="card"><div class="vacio">Todavía no hay contenidos asignados a tu acceso.</div></div>' : pagosEsa(r, true);
     var avisos = cn.avisos || [], leidos = avisosLeidos(), nuevos = avisos.filter(function (a) { return leidos.indexOf(a.id) < 0; }).length;
