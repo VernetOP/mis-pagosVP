@@ -11,8 +11,20 @@
   (function () { var u = new URLSearchParams(location.search); if (u.get('como') && u.get('c')) COMO = { k: u.get('como'), c: u.get('c') }; })();
   if (!COMO) try {
     var q = new URLSearchParams(location.search).get('t');
-    if (q) { localStorage.setItem('mp_token', q); history.replaceState(null, '', location.pathname); }
+    // En iPhone el enlace queda en la dirección: «Agregar a pantalla de inicio» guarda esa dirección y la app instalada no comparte datos con Safari
+    var IOS0 = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (q) { localStorage.setItem('mp_token', q); if (!IOS0) history.replaceState(null, '', location.pathname); }
     TOKEN = q || localStorage.getItem('mp_token') || '';
+    if (IOS0 && TOKEN) {   // el ícono instalado abre directamente con el enlace personal
+      if (!q) history.replaceState(null, '', location.pathname + '?t=' + encodeURIComponent(TOKEN));
+      try {
+        var mf = { name: 'VernetO', short_name: 'VernetO', lang: 'es', start_url: location.origin + location.pathname + '?t=' + encodeURIComponent(TOKEN),
+          scope: location.origin + location.pathname, display: 'standalone', background_color: '#f4f1ec', theme_color: '#2f5d55',
+          icons: [{ src: location.origin + location.pathname + 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: location.origin + location.pathname + 'icon-512.png', sizes: '512x512', type: 'image/png' }] };
+        var lm = document.querySelector('link[rel="manifest"]');
+        if (lm) lm.href = URL.createObjectURL(new Blob([JSON.stringify(mf)], { type: 'application/manifest+json' }));
+      } catch (x) { }
+    }
   } catch (e) { TOKEN = new URLSearchParams(location.search).get('t') || ''; }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -140,9 +152,9 @@
     var esEsa = r.sistema === 'ESA';
     $('logo').classList.toggle('oculto', !esEsa);
     document.querySelectorAll('.school,.brand').forEach(function (x) { x.classList.toggle('oculto', esEsa); });
-    $('vista').innerHTML = (COMO ? '<div class="aviso warn" style="margin-bottom:12px"><b>Vista de la dirección.</b> Así ve la app ' + esc(DATA.nombre) + '. Solo lectura: los botones no registran cambios.</div>' : '') +
+    $('vista').innerHTML = (COMO ? '<div class="aviso warn" style="margin-bottom:12px"><b>Vista de la dirección.</b> Así ve la app ' + esc(DATA.nombre) + '. Solo lectura: los botones no registran cambios.</div>' : ayudaIphone()) +
       (DATA.equipo && !COMO ? '<a class="btn" href="' + esc(DATA.equipo) + '" target="_blank" rel="noopener" style="display:block;text-align:center;background:#FF7F50;border-color:#FF7F50;color:#fff;margin-bottom:12px">VernetO Académico</a>' : '') +
-      mensajesHtml() + (r.sistema === 'ESA' ? carpetaAsocHtml(r) + vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 39</div>';
+      mensajesHtml() + (r.sistema === 'ESA' ? carpetaAsocHtml(r) + vistaEsa(r) : vistaSes(r)) + '<div class="small muted" style="text-align:center;margin:18px 0 6px">VernetO · versión 40</div>';
     enlazarFormulario(r);
     enlazarSecciones(r);
   }
@@ -768,6 +780,16 @@
       .catch(function () { window.prompt('Copia el dato:', t); });
   });
 
+  // ---------- ayuda para instalar en iPhone (solo si todavía no está instalada)
+  function ayudaIphone() {
+    if (!/iphone|ipad|ipod/i.test(navigator.userAgent) || navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)) return '';
+    var safari = /safari/i.test(navigator.userAgent) && !/crios|fxios|edgios|fbav|fban|instagram|whatsapp/i.test(navigator.userAgent);
+    return '<details class="card" style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:600">📲 Instalar la app en tu iPhone</summary><ol class="small" style="margin:8px 0 0 18px;padding:0">' +
+      (safari ? '' : '<li>Abre este enlace en <b>Safari</b>: toca los tres puntos o el ícono de la brújula y elige <b>Abrir en Safari</b>. (Desde WhatsApp también puedes mantener presionado el enlace y elegir <b>Abrir en Safari</b>).</li>') +
+      '<li>Toca el botón <b>Compartir</b> (el cuadrado con una flecha hacia arriba), abajo en el centro o arriba a la derecha.</li>' +
+      '<li>Desliza hacia abajo y toca <b>Agregar a pantalla de inicio</b>' + ' (si no lo ves, toca <b>Más</b> o <b>Editar acciones</b>).</li>' +
+      '<li>Toca <b>Agregar</b>. Desde ahora abre la app con el ícono <b>VernetO</b>.</li></ol></details>';
+  }
   // ---------- recordatorios (Firebase Cloud Messaging)
   var esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
   var instalada = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
